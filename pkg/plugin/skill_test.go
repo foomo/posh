@@ -20,24 +20,22 @@ import (
 // do and do not carry over from it.
 func kubectl() plugin.SkillCommand {
 	return plugin.SkillCommand{
-		CommandInfo: plugin.CommandInfo{
-			FullPath:    "kubectl",
-			Description: "manage kubernetes clusters",
-			Subcommands: []plugin.CommandInfo{
-				{
-					FullPath:    "kubectl <cluster>",
-					Description: "target cluster",
-					Dynamic:     true,
-					Subcommands: []plugin.CommandInfo{
-						{
-							FullPath:    "kubectl <cluster> apply",
-							Description: "apply manifests",
-							Arguments: []plugin.ArgInfo{
-								{Name: "Path", Description: "manifest directory", Repeat: true},
-							},
-							Flags: []plugin.FlagInfo{
-								{Name: "dry-run", Type: "bool", Description: "simulate the apply"},
-							},
+		FullPath:    "kubectl",
+		Description: "manage kubernetes clusters",
+		Subcommands: []plugin.CommandInfo{
+			{
+				FullPath:    "kubectl <cluster>",
+				Description: "target cluster",
+				Dynamic:     true,
+				Subcommands: []plugin.CommandInfo{
+					{
+						FullPath:    "kubectl <cluster> apply",
+						Description: "apply manifests",
+						Arguments: []plugin.ArgInfo{
+							{Name: "Path", Description: "manifest directory", Repeat: true},
+						},
+						Flags: []plugin.FlagInfo{
+							{Name: "dry-run", Type: "bool", Description: "simulate the apply"},
 						},
 					},
 				},
@@ -51,7 +49,7 @@ func kubectl() plugin.SkillCommand {
 func TestRenderRootSkill(t *testing.T) {
 	out := plugin.RenderRootSkill(plugin.SkillMetadata{}, []plugin.SkillCommand{
 		kubectl(),
-		{CommandInfo: plugin.CommandInfo{FullPath: "exit", Description: "exit shell"}},
+		{FullPath: "exit", Description: "exit shell"},
 	})
 
 	assert.Contains(t, out, "name: posh")
@@ -85,11 +83,9 @@ func TestRenderRootSkill_Budget(t *testing.T) {
 	commands := make([]plugin.SkillCommand, 0, 40)
 	for i := range 40 {
 		commands = append(commands, plugin.SkillCommand{
-			CommandInfo: plugin.CommandInfo{
-				FullPath:    fmt.Sprintf("command-%d", i),
-				Description: "does something to the project",
-				Flags:       []plugin.FlagInfo{{Name: "dry-run", Type: "bool"}},
-			},
+			FullPath:    fmt.Sprintf("command-%d", i),
+			Description: "does something to the project",
+			Flags:       []plugin.FlagInfo{{Name: "dry-run", Type: "bool"}},
 		})
 	}
 
@@ -155,7 +151,7 @@ func TestRenderCommandSkill(t *testing.T) {
 // verbatim, after the structure.
 func TestRenderCommandSkill_Skill(t *testing.T) {
 	out := plugin.RenderCommandSkill(plugin.SkillCommand{
-		CommandInfo: plugin.CommandInfo{FullPath: "cache", Description: "manage caches"},
+		FullPath: "cache", Description: "manage caches",
 		// The trailing newline must not stack onto the one the renderer adds.
 		Skill: "#### Configuration\n\n```yaml\ncache:\n  ttl: 5m\n```\n",
 	})
@@ -172,8 +168,8 @@ func TestRenderCommandSkill_RegisteredName(t *testing.T) {
 	// What a provider whose default name is "squadron" renders once it is
 	// registered as "admiral" and writes its prose against the name it is given.
 	out := plugin.RenderCommandSkill(plugin.SkillCommand{
-		CommandInfo: plugin.CommandInfo{FullPath: "admiral", Description: "manage squadrons"},
-		Skill:       "#### Notes\n\nRun `posh x admiral up` to deploy.",
+		FullPath: "admiral", Description: "manage squadrons",
+		Skill: "#### Notes\n\nRun `posh x admiral up` to deploy.",
 	})
 
 	assert.Contains(t, out, "name: posh-admiral")
@@ -186,7 +182,7 @@ func TestRenderCommandSkill_RegisteredName(t *testing.T) {
 // the YAML-hostile description that hand-built frontmatter would corrupt.
 func TestRenderCommandSkill_Frontmatter(t *testing.T) {
 	out := plugin.RenderCommandSkill(plugin.SkillCommand{
-		CommandInfo: plugin.CommandInfo{FullPath: "squadron", Description: "manage squadrons"},
+		FullPath: "squadron", Description: "manage squadrons",
 		Metadata: plugin.SkillMetadata{
 			Name:         "acme-squadron",
 			Description:  "Use when deploying: rollout, seed the DB #fast",
@@ -212,8 +208,8 @@ func TestRenderCommandSkill_Frontmatter(t *testing.T) {
 // is a fallback, and a poor one, which is why install reports it.
 func TestRenderCommandSkill_DescriptionFallback(t *testing.T) {
 	out := plugin.RenderCommandSkill(plugin.SkillCommand{
-		CommandInfo: plugin.CommandInfo{FullPath: "cache", Description: "manage caches"},
-		Skill:       "#### Notes\n\nIn-memory.",
+		FullPath: "cache", Description: "manage caches",
+		Skill: "#### Notes\n\nIn-memory.",
 	})
 
 	assert.Contains(t, out, "Use when running `cache` commands in this project.")
@@ -284,15 +280,15 @@ func TestDescribes(t *testing.T) {
 func TestFallbackSkillDescriptions(t *testing.T) {
 	got := plugin.FallbackSkillDescriptions([]plugin.SkillCommand{
 		// Gets a skill, no description: reported.
-		{CommandInfo: plugin.CommandInfo{FullPath: "cache"}, Skill: "#### Notes"},
+		{FullPath: "cache", Skill: "#### Notes"},
 		// Gets a skill and described it: fine.
 		{
-			CommandInfo: plugin.CommandInfo{FullPath: "squadron"},
-			Skill:       "#### Notes",
-			Metadata:    plugin.SkillMetadata{Description: "Use when deploying."},
+			FullPath: "squadron",
+			Skill:    "#### Notes",
+			Metadata: plugin.SkillMetadata{Description: "Use when deploying."},
 		},
 		// Gets no skill of its own, so it has nothing to describe.
-		{CommandInfo: plugin.CommandInfo{FullPath: "exit"}},
+		{FullPath: "exit"},
 	})
 
 	assert.Equal(t, []string{"cache"}, got)
@@ -305,10 +301,10 @@ func TestWriteSkill(t *testing.T) {
 
 	written, err := plugin.WriteSkill(dir, plugin.SkillMetadata{}, []plugin.SkillCommand{
 		{
-			CommandInfo: plugin.CommandInfo{FullPath: "welcome", Description: "print a welcome message"},
-			Skill:       "#### Notes\n\nNo side effects.",
+			FullPath: "welcome", Description: "print a welcome message",
+			Skill: "#### Notes\n\nNo side effects.",
 		},
-		{CommandInfo: plugin.CommandInfo{FullPath: "exit", Description: "exit shell"}},
+		{FullPath: "exit", Description: "exit shell"},
 	})
 	require.NoError(t, err)
 
@@ -351,7 +347,7 @@ func TestWriteSkill_PrunesStale(t *testing.T) {
 	dir := t.TempDir()
 
 	_, err := plugin.WriteSkill(dir, plugin.SkillMetadata{}, []plugin.SkillCommand{
-		{CommandInfo: plugin.CommandInfo{FullPath: "squadron"}, Skill: "#### Notes"},
+		{FullPath: "squadron", Skill: "#### Notes"},
 	})
 	require.NoError(t, err)
 
@@ -359,7 +355,7 @@ func TestWriteSkill_PrunesStale(t *testing.T) {
 
 	// The same provider, registered under a different name this time.
 	_, err = plugin.WriteSkill(dir, plugin.SkillMetadata{}, []plugin.SkillCommand{
-		{CommandInfo: plugin.CommandInfo{FullPath: "admiral"}, Skill: "#### Notes"},
+		{FullPath: "admiral", Skill: "#### Notes"},
 	})
 	require.NoError(t, err)
 
@@ -376,7 +372,7 @@ func TestRemoveSkill(t *testing.T) {
 	root := filepath.Join(dir, plugin.DefaultSkillsPath)
 
 	_, err := plugin.WriteSkill("", plugin.SkillMetadata{}, []plugin.SkillCommand{
-		{CommandInfo: plugin.CommandInfo{FullPath: "cache"}, Skill: "#### Notes"},
+		{FullPath: "cache", Skill: "#### Notes"},
 	})
 	require.NoError(t, err)
 
@@ -436,7 +432,7 @@ func (s stubSkillLister) SkillMetadata(ctx context.Context) plugin.SkillMetadata
 
 func TestListSkill(t *testing.T) {
 	want := []plugin.SkillCommand{
-		{CommandInfo: plugin.CommandInfo{FullPath: "welcome"}, Skill: "#### Notes"},
+		{FullPath: "welcome", Skill: "#### Notes"},
 	}
 
 	got, err := plugin.ListSkill(t.Context(), stubSkillLister{skill: want})
