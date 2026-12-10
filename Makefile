@@ -112,7 +112,6 @@ install.debug:
 ## Run security audit
 audit:
 	@echo "〉security audit"
-	@go install golang.org/x/vuln/cmd/govulncheck@latest
 	@govulncheck ./...
 
 ### Dependencies
@@ -127,14 +126,15 @@ tidy:
 ## Show outdated direct dependencies
 outdated:
 	@echo "〉go mod outdated"
-	@GOWORK=off go-mod-upgrade --list
+	@GOWORK=off go-mod-upgrade --cooldown 7d --no-major --list
 
 .PHONY: upgrade
 ## Upgrade direct dependencies
 upgrade:
 	@echo "〉go mod upgrade"
-	@GOWORK=off go-mod-upgrade
+	@go-mod-upgrade --cooldown 7d --no-major
 	@$(MAKE) tidy
+
 ### Documentation
 
 .PHONY: docs
