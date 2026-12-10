@@ -32,7 +32,7 @@ endif
 
 .PHONY: check
 ## Run lint & tests
-check: tidy generate lint.fix test test.demo audit
+check: tidy generate actionlint lint.fix test test.demo audit
 
 .PHONY: lint
 ## Run linter
@@ -56,13 +56,13 @@ generate:
 ## Run tests
 test:
 	@echo "〉go test"
-	@GO_TEST_TAGS=-skip go test -coverprofile=coverage.out -tags=safe ./...
+	@GO_TEST_TAGS=-skip gotestsum -- -tags=safe -shuffle=on -coverprofile=coverage.out ./...
 
 .PHONY: test.race
 ## Run tests
 test.race:
 	@echo "〉go test with -race"
-	@GO_TEST_TAGS=-skip go test -coverprofile=coverage.out -tags=safe -race ./...
+	@GO_TEST_TAGS=-skip gotestsum -- -tags=safe -shuffle=on -coverprofile=coverage.out -race ./...
 
 .PHONY: test.demo
 ## Run demo tests
@@ -74,6 +74,8 @@ test.demo: install
 		git init . && \
 		git remote add origin https://github.com/foomo/posh-test-demo && \
 		posh init && \
+		git add . && \
+		git commit -m "initial commit" && \
 		echo "replace github.com/foomo/posh => ../../../" >> .posh/go.mod && \
 		make shell.build && \
 		bin/posh execute welcome demo
@@ -94,11 +96,9 @@ build.debug:
 
 .PHONY: install
 ## Run go install
-install: GOPATH=${shell go env GOPATH}
 install:
-	@echo "〉installing $$GOPATH/bin/posh"
-	@go install -a main.go
-	@mv "${GOPATH}/bin/main" "${GOPATH}/bin/posh"
+	@echo "〉installing $$(go env GOPATH)/bin/posh"
+	@go build -o "$$(go env GOPATH)/bin/posh" main.go
 
 .PHONY: install.debug
 ## Run go install with debug
@@ -164,6 +164,11 @@ godocs:
 	@go doc -http
 
 ### Utils
+
+.PHONY: actionlint
+## Run actionlint
+actionlint:
+	@actionlint
 
 .PHONY: help
 # https://patorjk.com/software/taag/#p=display&f=Tmplr&t=posh&x=none&v=4&h=4&w=80&we=false
