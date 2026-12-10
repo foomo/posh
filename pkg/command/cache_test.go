@@ -71,10 +71,10 @@ func TestCache_GetAgent_MissingKey(t *testing.T) {
 	assert.Nil(t, got.Value, "a missing key yields null rather than an error")
 }
 
-// TestCache_ListHuman verifies the non-agent path renders via PTerm rather than
-// emitting JSON. PTerm writes through its own cached writer instead of the
-// os.Stdout we swap, so its output does not reach the pipe - the assertion is
-// that no JSON envelope was produced.
+// TestCache_ListHuman verifies the non-agent path renders via lipgloss rather
+// than emitting JSON. lipgloss.Writer holds the os.Stdout from program start,
+// not the os.Stdout we swap, so its output does not reach the pipe - the
+// assertion is that no JSON envelope was produced.
 func TestCache_ListHuman(t *testing.T) {
 	c := testCache(t)
 

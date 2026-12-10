@@ -4,13 +4,12 @@ import (
 	"testing"
 
 	"github.com/foomo/posh/pkg/agent"
-	"github.com/pterm/pterm"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestTableRows_WithHeader(t *testing.T) {
-	got := agent.TableRows(pterm.TableData{
+	got := agent.TableRows([][]string{
 		{"Name", "Status"},
 		{"prod", "ok"},
 		{"dev", "down"},
@@ -22,7 +21,7 @@ func TestTableRows_WithHeader(t *testing.T) {
 }
 
 func TestTableRows_WithoutHeader(t *testing.T) {
-	got := agent.TableRows(pterm.TableData{
+	got := agent.TableRows([][]string{
 		{"prod", "ok"},
 	}, false)
 
@@ -31,7 +30,7 @@ func TestTableRows_WithoutHeader(t *testing.T) {
 }
 
 func TestTableRows_RaggedRow(t *testing.T) {
-	got := agent.TableRows(pterm.TableData{
+	got := agent.TableRows([][]string{
 		{"Name", "Status"},
 		{"prod"},
 	}, true)
@@ -41,14 +40,14 @@ func TestTableRows_RaggedRow(t *testing.T) {
 }
 
 func TestTableRows_Empty(t *testing.T) {
-	got := agent.TableRows(pterm.TableData{}, true)
+	got := agent.TableRows([][]string{}, true)
 
 	assert.NotNil(t, got.Rows, "must encode as [] rather than null")
 	assert.Empty(t, got.Rows)
 }
 
 func TestTreeNodes_Nesting(t *testing.T) {
-	got := agent.TreeNodes(pterm.LeveledList{
+	got := agent.TreeNodes(agent.LeveledList{
 		{Level: 0, Text: "alpha"},
 		{Level: 1, Text: "one"},
 		{Level: 2, Text: "deep"},
@@ -76,11 +75,11 @@ func TestTreeNodes_Nesting(t *testing.T) {
 // reallocates: with enough roots the backing array grows, and a parent pointer
 // captured before the growth would write into the discarded array.
 func TestTreeNodes_ManyRoots(t *testing.T) {
-	var list pterm.LeveledList
+	var list agent.LeveledList
 	for i := range 64 {
 		list = append(list,
-			pterm.LeveledListItem{Level: 0, Text: string(rune('a' + i%26))},
-			pterm.LeveledListItem{Level: 1, Text: "child"},
+			agent.LeveledListItem{Level: 0, Text: string(rune('a' + i%26))},
+			agent.LeveledListItem{Level: 1, Text: "child"},
 		)
 	}
 
@@ -96,11 +95,11 @@ func TestTreeNodes_ManyRoots(t *testing.T) {
 
 // TestTreeNodes_ManyChildren is the same hazard one level down.
 func TestTreeNodes_ManyChildren(t *testing.T) {
-	list := pterm.LeveledList{{Level: 0, Text: "root"}}
+	list := agent.LeveledList{{Level: 0, Text: "root"}}
 	for range 64 {
 		list = append(list,
-			pterm.LeveledListItem{Level: 1, Text: "child"},
-			pterm.LeveledListItem{Level: 2, Text: "grandchild"},
+			agent.LeveledListItem{Level: 1, Text: "child"},
+			agent.LeveledListItem{Level: 2, Text: "grandchild"},
 		)
 	}
 
@@ -115,7 +114,7 @@ func TestTreeNodes_ManyChildren(t *testing.T) {
 }
 
 func TestTreeNodes_SkippedLevel(t *testing.T) {
-	got := agent.TreeNodes(pterm.LeveledList{
+	got := agent.TreeNodes(agent.LeveledList{
 		{Level: 0, Text: "root"},
 		{Level: 3, Text: "jumped"},
 	})
@@ -126,7 +125,7 @@ func TestTreeNodes_SkippedLevel(t *testing.T) {
 }
 
 func TestTreeNodes_Empty(t *testing.T) {
-	got := agent.TreeNodes(pterm.LeveledList{})
+	got := agent.TreeNodes(agent.LeveledList{})
 
 	assert.NotNil(t, got.Nodes, "must encode as [] rather than null")
 	assert.Empty(t, got.Nodes)

@@ -13,8 +13,8 @@ func NewLogger() log.Logger {
 		return log.NewAgentJSON(log.AgentJSONWithLevel(level))
 	}
 
-	return log.NewPTerm(
-		log.PTermWithDisableColor(viper.GetBool("no-color")),
-		log.PTermWithLevel(level),
+	return log.NewTerm(
+		log.TermWithDisableColor(viper.GetBool("no-color")),
+		log.TermWithLevel(level),
 	)
 }

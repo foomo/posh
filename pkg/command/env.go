@@ -12,7 +12,7 @@ import (
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
-	"github.com/pterm/pterm"
+	"golang.org/x/term"
 )
 
 type Env struct {
@@ -205,7 +205,7 @@ func (c *Env) listPayload(pairs [][]string, withValues bool) EnvList {
 // width so long entries stay inside their column.
 func (c *Env) listTable(pairs [][]string, withValues bool) error {
 	if !withValues {
-		data := pterm.TableData{{"Name"}}
+		data := [][]string{{"Name"}}
 		for _, pair := range pairs {
 			data = append(data, []string{pair[0]})
 		}
@@ -218,7 +218,13 @@ func (c *Env) listTable(pairs [][]string, withValues bool) error {
 		maxKeyLen = max(maxKeyLen, len(pair[0]))
 	}
 
-	maxValueLen := pterm.GetTerminalWidth() - maxKeyLen - 5
+	width, _, err := term.GetSize(int(os.Stdout.Fd()))
+	if err != nil || width <= 0 {
+		width = 80
+	}
+
+	// Cells are padded by one space on each side and split by a separator.
+	maxValueLen := max(width-maxKeyLen-5, 1)
 
 	for i, pair := range pairs {
 		var value strings.Builder
@@ -230,7 +236,7 @@ func (c *Env) listTable(pairs [][]string, withValues bool) error {
 		pairs[i][1] = value.String() + pair[1]
 	}
 
-	return agent.Table(append(pterm.TableData{{"Name", "Value"}}, pairs...), agent.WithHeader())
+	return agent.Table(append([][]string{{"Name", "Value"}}, pairs...), agent.WithHeader())
 }
 
 func (c *Env) envKeys() []string {

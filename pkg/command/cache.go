@@ -12,7 +12,6 @@ import (
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
-	"github.com/pterm/pterm"
 	"github.com/samber/lo"
 )
 
@@ -211,18 +210,18 @@ func (c *Cache) listPayload(cacheList map[string]cache.Namespace, namespaces []s
 // listTree renders the human-formatted tree, including cached values at trace
 // level.
 func (c *Cache) listTree(cacheList map[string]cache.Namespace, namespaces []string) error {
-	list := pterm.LeveledList{}
+	list := agent.LeveledList{}
 
 	for _, ns := range namespaces {
 		value := cacheList[ns]
-		list = append(list, pterm.LeveledListItem{Level: 0, Text: ns})
+		list = append(list, agent.LeveledListItem{Level: 0, Text: ns})
 		keys := value.Keys()
 		sort.Strings(keys)
 
 		for _, k := range keys {
-			list = append(list, pterm.LeveledListItem{Level: 1, Text: k})
+			list = append(list, agent.LeveledListItem{Level: 1, Text: k})
 			if c.l.Level() == log.LevelTrace {
-				list = append(list, pterm.LeveledListItem{Level: 2, Text: fmt.Sprintf("%v", value.Get(k, nil))})
+				list = append(list, agent.LeveledListItem{Level: 2, Text: fmt.Sprintf("%v", value.Get(k, nil))})
 			}
 		}
 	}

@@ -31,7 +31,7 @@ func TestCheck_RunAgent(t *testing.T) {
 
 	require.Len(t, got.Checks, 2)
 
-	// Sorted by name, matching the PTerm path.
+	// Sorted by name, matching the human path.
 	assert.Equal(t, "alpha", got.Checks[0].Name)
 	assert.Equal(t, "ok", got.Checks[0].Note)
 	assert.Equal(t, "success", got.Checks[0].Status)

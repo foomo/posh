@@ -10,7 +10,7 @@ import (
 )
 
 // AgentJSON is a Logger implementation that writes one JSON object per line
-// (JSONL) to stdout instead of PTerm's human-formatted, colored output. It is
+// (JSONL) to stdout instead of Term's human-formatted, colored output. It is
 // selected in agent mode (see pkg/agent) so an AI coding agent driving
 // `posh execute` gets machine-parseable output instead of prose.
 //
@@ -193,8 +193,8 @@ func (l *AgentJSON) SlogHandler() slog.Handler {
 // ------------------------------------------------------------------------------------------------
 
 // sprintSpaced joins a like fmt.Println does (always space-separated),
-// matching PTerm's Print/Info/etc. behavior (which delegates to
-// pterm.Println), unlike fmt.Sprint which only spaces non-string operands.
+// matching the Term logger, unlike fmt.Sprint which only spaces non-string
+// operands.
 func sprintSpaced(a []any) string {
 	return strings.TrimSuffix(fmt.Sprintln(a...), "\n")
 }
