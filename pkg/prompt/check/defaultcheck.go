@@ -7,8 +7,9 @@ import (
 	"sync"
 	"time"
 
+	"charm.land/lipgloss/v2"
+	"github.com/foomo/posh/pkg/agent"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/pterm/pterm"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -16,7 +17,7 @@ func DefaultCheck(ctx context.Context, l log.Logger, checkers []Checker) error {
 	var (
 		mu   sync.Mutex
 		wg   errgroup.Group
-		data pterm.TableData
+		data [][]string
 	)
 	// wg.SetLimit(3)
 
@@ -31,29 +32,29 @@ func DefaultCheck(ctx context.Context, l log.Logger, checkers []Checker) error {
 			defer mu.Unlock()
 
 			for _, info := range infos {
-				var color pterm.Color
+				var style lipgloss.Style
 
 				switch info.Status {
 				case StatusFailure:
-					color = pterm.FgRed
+					style = lipgloss.NewStyle().Foreground(lipgloss.Red)
 
 					if info.Icon == "" {
 						info.Icon = "⚡︎"
 					}
 				case StatusWarning:
-					color = pterm.FgYellow
+					style = lipgloss.NewStyle().Foreground(lipgloss.Yellow)
 
 					if info.Icon == "" {
 						info.Icon = "◉"
 					}
 				case StatusSuccess:
-					color = pterm.FgGreen
+					style = lipgloss.NewStyle().Foreground(lipgloss.Green)
 
 					if info.Icon == "" {
 						info.Icon = "⚫︎"
 					}
 				default:
-					color = pterm.FgGray
+					style = lipgloss.NewStyle().Faint(true)
 
 					if info.Icon == "" {
 						info.Icon = "○"
@@ -61,9 +62,9 @@ func DefaultCheck(ctx context.Context, l log.Logger, checkers []Checker) error {
 				}
 
 				data = append(data, []string{
-					color.Sprint(info.Icon),
+					style.Render(info.Icon),
 					info.Name,
-					color.Sprint(info.Note),
+					style.Render(info.Note),
 				})
 			}
 
@@ -79,8 +80,10 @@ func DefaultCheck(ctx context.Context, l log.Logger, checkers []Checker) error {
 		return strings.Compare(a[1], b[1])
 	})
 
-	// Rendered directly rather than via agent.Table: cells here carry PTerm
-	// color escapes, and command.Check handles the agent path from the
-	// structured []Info before any of this formatting is applied.
-	return pterm.DefaultTable.WithData(data).Render()
+	// Rendered directly rather than via agent.Table: cells here carry color
+	// escapes, and command.Check handles the agent path from the structured
+	// []Info before any of this formatting is applied.
+	_, err := lipgloss.Println(agent.NewTable(false).Rows(data...))
+
+	return err
 }

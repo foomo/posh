@@ -171,7 +171,7 @@ ownbrew:
 
 ## Logging
 
-`pkg/log` defines a single `Logger` interface used by every framework component and handed to every command constructor. The default implementation prints with [pterm](https://github.com/pterm/pterm) colour styling.
+`pkg/log` defines a single `Logger` interface used by every framework component and handed to every command constructor. The default implementation, `log.Term`, prints with [lipgloss](https://github.com/charmbracelet/lipgloss) colour styling.
 
 ### Levels
 
@@ -182,7 +182,7 @@ l.Info("informational")
 l.Success("operation succeeded")  // green check
 l.Warn("warning")
 l.Error("error")
-l.Fatal("error and exit")          // calls os.Exit(1)
+l.Fatal("error and panic")         // prints, then panics
 ```
 
 The `Successf`/`Warnf`/etc. variants take a printf format string. `Print`/`Printf` write without a level prefix — use them for command output that the user is supposed to read as data.

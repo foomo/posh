@@ -10,3 +10,13 @@ import (
 func ThemeOptions(p *Prompt) []prompt.Option {
 	return p.themeOptions()
 }
+
+// ActivateHistorySearch and InsertHistorySearchText expose the Ctrl+R key
+// bindings so a test can drive a buffer the way go-prompt would.
+func ActivateHistorySearch(p *Prompt, buf *prompt.Buffer) {
+	p.activateHistorySearch(buf)
+}
+
+func InsertHistorySearchText(p *Prompt, buf *prompt.Buffer, v string) {
+	p.insertHistorySearchText(v)(buf)
+}

@@ -1,8 +1,19 @@
 package agent
 
 import (
-	"github.com/pterm/pterm"
-	"github.com/pterm/pterm/putils"
+	"charm.land/lipgloss/v2"
+	"charm.land/lipgloss/v2/tree"
+)
+
+type (
+	// LeveledList is a flat tree: each item's Level nests it below the closest
+	// preceding item with a lower level.
+	LeveledList []LeveledListItem
+	// LeveledListItem is a single entry of a LeveledList.
+	LeveledListItem struct {
+		Level int
+		Text  string
+	}
 )
 
 // TreeNode is the agent-mode representation of a single tree entry.
@@ -16,21 +27,22 @@ type TreeJSON struct {
 	Nodes []TreeNode `json:"nodes"`
 }
 
-// Tree renders a leveled list, emitting nested JSON in agent mode and a PTerm
-// tree otherwise.
+// Tree renders a leveled list, emitting nested JSON in agent mode and a
+// lipgloss tree otherwise.
 //
-// Commands should prefer this over calling pterm.DefaultTree directly: PTerm
-// draws box-drawing characters an agent cannot parse, and this keeps both paths
+// Commands should prefer this over rendering a tree directly: box-drawing
+// characters are not something an agent can parse, and this keeps both paths
 // in one call rather than requiring every command to branch.
 //
-// The flat, level-based pterm.LeveledList is rebuilt into real nesting:
+// The flat, level-based LeveledList is rebuilt into real nesting:
 //
 //	{"nodes":[{"text":"kubectl","children":[{"text":"clusters"}]}]}
-func Tree(list pterm.LeveledList) error {
+func Tree(list LeveledList) error {
 	return Render(
 		func() any { return TreeNodes(list) },
 		func() error {
-			return pterm.DefaultTree.WithRoot(putils.TreeFromLeveledList(list)).Render()
+			_, err := lipgloss.Println(treeOf(TreeNodes(list).Nodes))
+			return err
 		},
 	)
 }
@@ -41,9 +53,9 @@ func Tree(list pterm.LeveledList) error {
 // rather than emit one on its own; most callers want Tree instead.
 //
 // Items whose level skips more than one step below their predecessor are
-// attached to the nearest available parent, matching how PTerm renders them
+// attached to the nearest available parent, matching how Tree renders them,
 // rather than rejecting input a command already considers valid.
-func TreeNodes(list pterm.LeveledList) TreeJSON {
+func TreeNodes(list LeveledList) TreeJSON {
 	ret := TreeJSON{Nodes: []TreeNode{}}
 
 	// parents[i] is the node currently open at level i; appending to its
@@ -68,6 +80,21 @@ func TreeNodes(list pterm.LeveledList) TreeJSON {
 		parent.Children = append(parent.Children, node)
 
 		parents = append(parents[:level], &parent.Children[len(parent.Children)-1])
+	}
+
+	return ret
+}
+
+// treeOf builds the lipgloss tree from the nesting TreeNodes already resolved.
+func treeOf(nodes []TreeNode) *tree.Tree {
+	ret := tree.New()
+
+	for _, node := range nodes {
+		if len(node.Children) == 0 {
+			ret.Child(node.Text)
+		} else {
+			ret.Child(treeOf(node.Children).Root(node.Text))
+		}
 	}
 
 	return ret

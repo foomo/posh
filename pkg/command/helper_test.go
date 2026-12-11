@@ -30,9 +30,9 @@ func parse(t *testing.T, l log.Logger, input string) *readline.Readline {
 // captureStdout swaps the process stdout file descriptor for a pipe and returns
 // everything written while fn runs.
 //
-// It captures the real descriptor rather than a logger writer because PTerm
-// writes to os.Stdout directly: a writer-only capture would miss the
-// human-formatted output entirely and silently pass.
+// It swaps os.Stdout rather than taking a writer because agent output is
+// encoded to os.Stdout directly. Human output goes through lipgloss.Writer,
+// which holds the os.Stdout from program start and so bypasses this capture.
 func captureStdout(t *testing.T, fn func()) string {
 	t.Helper()
 

@@ -45,7 +45,7 @@ The `history` command is added automatically whenever a non-noop history is conf
 
 ### History search
 
-Set `prompt.historySearch: true` in `.posh.yaml` to enable incremental fuzzy search over the history file. Press `Ctrl+R` from the prompt to swap the buffer to a `⏩︎` marker; subsequent keystrokes filter previous entries via `lithammer/fuzzysearch` and surface up to 10 suggestions, deduplicated and listed newest-first. Select one with `<Tab>`/`<Enter>` to run it — the marker is stripped before execution. Backspace through the marker (or clear the line) to leave the search mode.
+Set `prompt.historySearch: true` in `.posh.yaml` to enable incremental fuzzy search over the history file. Press `Ctrl+R` to turn the current line into a search query, marked with `#`; keystrokes filter previous entries via `lithammer/fuzzysearch` and surface up to 10 suggestions, deduplicated and listed newest-first. `<Tab>` picks a suggestion into the line for editing, `<Enter>` runs the selected suggestion — or the best match when none is selected. Backspace over the marker (or clear the line) to leave search mode.
 
 ## Aliases
 

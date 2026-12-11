@@ -16,7 +16,7 @@ const (
 
 // DetectCapability reports what the current terminal supports.
 //
-// This exists because neither pterm nor gookit degrades on its own: gookit's
+// This exists because gookit does not degrade on its own: gookit's
 // RenderCode only checks whether color is enabled at all, and otherwise emits
 // whatever escape it was handed. A truecolor sequence therefore reaches a
 // 256-color terminal verbatim and renders as garbage. Every color this package

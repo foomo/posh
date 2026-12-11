@@ -99,6 +99,25 @@ func TestPromptColorsMatchCatppuccinANSI(t *testing.T) {
 	}
 }
 
+// TestSurfaceContrast guards the completion dropdown: every role drawn on the
+// Surface background must use a different ANSI slot, or it renders invisible.
+// An earlier version drew Muted text on a Muted background.
+func TestSurfaceContrast(t *testing.T) {
+	forceLevel(t, color.Level256)
+
+	for _, flavor := range theme.Flavors() {
+		t.Run(flavor.String(), func(t *testing.T) {
+			subject, err := theme.New(theme.WithFlavor(flavor))
+			require.NoError(t, err)
+
+			surface := subject.Prompt(theme.RoleSurface)
+			for _, role := range []theme.Role{theme.RoleText, theme.RoleMuted} {
+				assert.NotEqual(t, surface, subject.Prompt(role), "role %s is invisible on surface", role)
+			}
+		})
+	}
+}
+
 // TestFlavorsDiffer pins the user-visible promise: a light flavor must not
 // render like a dark one.
 func TestFlavorsDiffer(t *testing.T) {

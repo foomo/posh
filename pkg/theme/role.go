@@ -20,6 +20,9 @@ const (
 	RoleError
 	RoleInfo
 	RoleDebug
+	// RoleSurface is the background of raised UI, such as the completion
+	// dropdown. Text roles must stay legible on it.
+	RoleSurface
 )
 
 // roleNames is indexed by Role and must stay in sync with the constants above.
@@ -33,6 +36,7 @@ var roleNames = [...]string{
 	RoleError:     "error",
 	RoleInfo:      "info",
 	RoleDebug:     "debug",
+	RoleSurface:   "surface",
 }
 
 // Roles returns every role, in declaration order. Used by tests to assert that

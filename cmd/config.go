@@ -40,8 +40,8 @@ func NewConfig(root *cobra.Command) {
 					}
 
 					// Highlight colors via chroma, which --no-color does not
-					// reach: the flag only toggles a pterm global, and this
-					// command writes to stdout rather than through the logger.
+					// reach: the flag only sets the lipgloss writer's color
+					// profile, and chroma output bypasses that writer.
 					if viper.GetBool("no-color") {
 						fmt.Println(string(out))
 					} else {

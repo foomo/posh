@@ -76,8 +76,8 @@ func (c *Dev) servers() []server {
 
 func (c *Dev) start(ctx context.Context, s server) error {
     cmd := exec.CommandContext(ctx, s.bin, s.args...)
-    cmd.Stdout = c.l.Named(s.name)  // log.Logger satisfies io.Writer via pterm
-    cmd.Stderr = c.l.Named(s.name)
+    cmd.Stdout = os.Stdout
+    cmd.Stderr = os.Stderr
 
     c.mu.Lock()
     c.running = append(c.running, cmd)

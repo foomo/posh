@@ -8,8 +8,6 @@ POSH_LEVEL?=info
 
 # --- Helpers -----------------------------------------------------------------
 
-
-
 .PHONY: bin/posh
 # Builds posh and takes the git hash to detect changes
 bin/posh: current=$(shell test -f bin/posh && bin/posh version || echo '')
@@ -27,6 +25,8 @@ bin/posh:
   fi
 
 # --- Targets -----------------------------------------------------------------
+
+### Tasks
 
 .PHONY: clean
 ## Remove built targets
@@ -61,37 +61,35 @@ shell.build: clean bin/posh
 ## Build and start the interactive project shell
 shell.rebuild: shell.build shell
 
-## === Utils ===
+### Utils
 
 .PHONY: help
+# https://patorjk.com/software/taag/#p=display&f=Tmplr&t=posh&x=none&v=4&h=4&w=80&we=false
+help: g=\033[0;32m
+help: b=\033[0;34m
+help: w=\033[0;90m
+help: e=\033[0m
 ## Show help text
 help:
+	@echo "$(g)"
+	@echo "     ┓"
+	@echo "┏┓┏┓┏┣┓"
+	@echo "┣┛┗┛┛┛┗"
+	@echo "┛"
+	@echo "with ❤ foomo by bestbytes"
+	@echo "$(e)"
+	@echo "$(b)Usage:$(e)\n  make [task]"
 	@awk '{ \
-		if ($$0 ~ /^.PHONY: [a-zA-Z\-\_0-9]+$$/) { \
-			helpCommand = substr($$0, index($$0, ":") + 2); \
-			if (helpMessage) { \
-				printf "\033[36m%-23s\033[0m %s\n", \
-					helpCommand, helpMessage; \
-				helpMessage = ""; \
-			} \
-		} else if ($$0 ~ /^[a-zA-Z\-\_0-9.]+:/) { \
-			helpCommand = substr($$0, 0, index($$0, ":")); \
-			if (helpMessage) { \
-				printf "\033[36m%-23s\033[0m %s\n", \
-					helpCommand, helpMessage"\n"; \
-				helpMessage = ""; \
-			} \
-		} else if ($$0 ~ /^##/) { \
-			if (helpMessage) { \
-				helpMessage = helpMessage"\n                        "substr($$0, 3); \
-			} else { \
-				helpMessage = substr($$0, 3); \
-			} \
-		} else { \
-			if (helpMessage) { \
-				print "\n                        "helpMessage"\n" \
-			} \
-			helpMessage = ""; \
+		if($$0 ~ /^### /){ \
+			if(help) printf "  %-21s $(w)%s$(e)\n\n", cmd, help; help=""; \
+			printf "$(b)\n%s:$(e)\n", substr($$0,5); \
+		} else if($$0 ~ /^[a-zA-Z0-9._-]+:/){ \
+			cmd = substr($$0, 1, index($$0, ":")-1); \
+			if(help) printf "  %-21s $(w)%s$(e)\n", cmd, help; help=""; \
+		} else if($$0 ~ /^##/){ \
+			help = help ? help "\n                        " substr($$0,3) : substr($$0,3); \
+		} else if(help){ \
+			print "\n                        $(w)" help "$(e)\n"; help=""; \
 		} \
-	}' \
-	$(MAKEFILE_LIST)
+	}' $(MAKEFILE_LIST)
+	@echo ""

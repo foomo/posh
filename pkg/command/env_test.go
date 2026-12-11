@@ -38,7 +38,7 @@ func TestEnv_ListAgent_KeysOnly(t *testing.T) {
 }
 
 func TestEnv_ListAgent_WithValues(t *testing.T) {
-	// A value longer than any terminal width: the PTerm path wraps values to
+	// A value longer than any terminal width: the human path wraps values to
 	// the terminal width, which would corrupt this one with newlines.
 	long := strings.Repeat("abcdefghij", 60)
 	t.Setenv("POSH_TEST_LONG", long)
@@ -93,10 +93,10 @@ func TestEnv_SetUnset(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// TestEnv_ListHuman verifies the non-agent path renders via PTerm rather than
-// emitting JSON. PTerm writes through its own cached writer instead of the
-// os.Stdout we swap, so its output does not reach the pipe - the assertion is
-// that no JSON envelope was produced.
+// TestEnv_ListHuman verifies the non-agent path renders via lipgloss rather
+// than emitting JSON. lipgloss.Writer holds the os.Stdout from program start,
+// not the os.Stdout we swap, so its output does not reach the pipe - the
+// assertion is that no JSON envelope was produced.
 func TestEnv_ListHuman(t *testing.T) {
 	t.Setenv("POSH_TEST_ENV", "value-one")
 

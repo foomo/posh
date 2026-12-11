@@ -55,8 +55,8 @@ func TestConfig_AgentMode(t *testing.T) {
 }
 
 // TestConfig_NoColor covers the --no-color flag reaching this command: it
-// highlights via chroma, which the pterm global the flag otherwise toggles does
-// not affect.
+// highlights via chroma, which the lipgloss color profile the flag otherwise
+// sets does not affect.
 func TestConfig_NoColor(t *testing.T) {
 	defer agent.SetDetected(false)()
 
