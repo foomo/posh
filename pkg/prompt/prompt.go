@@ -359,16 +359,16 @@ func (s *Prompt) themeOptions() []prompt.Option {
 		prompt.OptionPrefixTextColor(s.theme.Prompt(theme.RolePrimary)),
 		prompt.OptionInputTextColor(s.theme.Prompt(theme.RoleText)),
 		prompt.OptionSuggestionTextColor(s.theme.Prompt(theme.RoleText)),
-		prompt.OptionSuggestionBGColor(s.theme.Prompt(theme.RoleMuted)),
-		prompt.OptionSelectedSuggestionTextColor(s.theme.Prompt(theme.RoleText)),
-		prompt.OptionSelectedSuggestionBGColor(s.theme.Prompt(theme.RolePrimary)),
+		prompt.OptionSuggestionBGColor(s.theme.Prompt(theme.RoleSurface)),
+		prompt.OptionSelectedSuggestionTextColor(s.theme.Prompt(theme.RoleSurface)),
+		prompt.OptionSelectedSuggestionBGColor(s.theme.Prompt(theme.RoleText)),
 		prompt.OptionDescriptionTextColor(s.theme.Prompt(theme.RoleMuted)),
-		prompt.OptionDescriptionBGColor(s.theme.Prompt(theme.RoleMuted)),
-		prompt.OptionSelectedDescriptionTextColor(s.theme.Prompt(theme.RoleText)),
-		prompt.OptionSelectedDescriptionBGColor(s.theme.Prompt(theme.RolePrimary)),
+		prompt.OptionDescriptionBGColor(s.theme.Prompt(theme.RoleSurface)),
+		prompt.OptionSelectedDescriptionTextColor(s.theme.Prompt(theme.RoleSurface)),
+		prompt.OptionSelectedDescriptionBGColor(s.theme.Prompt(theme.RoleText)),
 		prompt.OptionPreviewSuggestionTextColor(s.theme.Prompt(theme.RoleSuccess)),
 		prompt.OptionScrollbarThumbColor(s.theme.Prompt(theme.RoleMuted)),
-		prompt.OptionScrollbarBGColor(s.theme.Prompt(theme.RoleMuted)),
+		prompt.OptionScrollbarBGColor(s.theme.Prompt(theme.RoleSurface)),
 	}
 }
 

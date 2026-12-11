@@ -74,7 +74,7 @@ if t != nil {
 ```
 
 Roles: `RoleText`, `RoleMuted`, `RolePrimary`, `RoleSecondary`, `RoleSuccess`,
-`RoleWarning`, `RoleError`, `RoleInfo`, `RoleDebug`.
+`RoleWarning`, `RoleError`, `RoleInfo`, `RoleDebug`, `RoleSurface`.
 
 Custom palettes are not supported — the four Catppuccin flavors are the whole
 set.

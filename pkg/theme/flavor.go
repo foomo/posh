@@ -62,6 +62,7 @@ var palettes = map[Flavor]map[Role]string{
 		RoleError:     "#f38ba8", // Red
 		RoleInfo:      "#89dceb", // Sky
 		RoleDebug:     "#6c7086", // Overlay0
+		RoleSurface:   "#45475a", // Surface1
 	},
 	FlavorMacchiato: {
 		RoleText:      "#cad3f5",
@@ -73,6 +74,7 @@ var palettes = map[Flavor]map[Role]string{
 		RoleError:     "#ed8796",
 		RoleInfo:      "#91d7e3",
 		RoleDebug:     "#6e738d",
+		RoleSurface:   "#494d64",
 	},
 	FlavorFrappe: {
 		RoleText:      "#c6d0f5",
@@ -84,6 +86,7 @@ var palettes = map[Flavor]map[Role]string{
 		RoleError:     "#e78284",
 		RoleInfo:      "#99d1db",
 		RoleDebug:     "#737994",
+		RoleSurface:   "#51576d",
 	},
 	FlavorLatte: {
 		RoleText:      "#4c4f69",
@@ -95,5 +98,6 @@ var palettes = map[Flavor]map[Role]string{
 		RoleError:     "#d20f39",
 		RoleInfo:      "#04a5e5",
 		RoleDebug:     "#9ca0b0",
+		RoleSurface:   "#bcc0cc",
 	},
 }

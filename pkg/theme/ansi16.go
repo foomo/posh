@@ -30,12 +30,20 @@ import (
 //   - Secondary maps to blue and Info to cyan, matching `sapphire` and `sky`
 //     by hue; both are near-neighbours of the exact ANSI values.
 //
+//   - Muted maps to the normal white slot (`subtext0`) on dark flavors and to
+//     bright black (`subtext0`) on Latte. Both land on the same Catppuccin
+//     color, and both stay legible on Surface. The bright-black slot on dark
+//     flavors is `surface2`, which is nearly invisible on `surface1`.
+//   - Surface maps to the slot that holds `surface1`: normal black on dark
+//     flavors, bright white on Latte. It is the only slot that is neither the
+//     terminal background nor a text color.
+//
 // The three dark flavors share a mapping: they differ only in shade, which 16
 // colors cannot express anyway.
 
 var promptDark = map[Role]goprompt.Color{
 	RoleText:      goprompt.White,     // bright white: brightest against a dark bg
-	RoleMuted:     goprompt.DarkGray,  // bright black
+	RoleMuted:     goprompt.LightGray, // white
 	RolePrimary:   goprompt.Purple,    // magenta
 	RoleSecondary: goprompt.DarkBlue,  // blue
 	RoleSuccess:   goprompt.DarkGreen, // green
@@ -43,11 +51,12 @@ var promptDark = map[Role]goprompt.Color{
 	RoleError:     goprompt.DarkRed,   // red
 	RoleInfo:      goprompt.Cyan,      // cyan
 	RoleDebug:     goprompt.DarkGray,  // bright black
+	RoleSurface:   goprompt.Black,     // black
 }
 
 var promptLight = map[Role]goprompt.Color{
 	RoleText:      goprompt.Black,     // darkest against a light bg
-	RoleMuted:     goprompt.LightGray, // white: dimmed, but still legible
+	RoleMuted:     goprompt.DarkGray,  // bright black
 	RolePrimary:   goprompt.Purple,    // magenta
 	RoleSecondary: goprompt.Cyan,      // cyan
 	RoleSuccess:   goprompt.DarkGreen, // green
@@ -55,6 +64,7 @@ var promptLight = map[Role]goprompt.Color{
 	RoleError:     goprompt.DarkRed,   // red
 	RoleInfo:      goprompt.DarkBlue,  // blue
 	RoleDebug:     goprompt.LightGray, // white
+	RoleSurface:   goprompt.White,     // bright white
 }
 
 var promptColors = map[Flavor]map[Role]goprompt.Color{
