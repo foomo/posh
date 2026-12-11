@@ -25,8 +25,25 @@ import (
 )
 
 const (
-	historySearchPrefix     = "⏩︎"
+	// historySearchPrefix marks the buffer as a history search. A single rune,
+	// so one backspace removes it whole, and harmless if it ever reaches sh:
+	// the line is then a comment.
+	historySearchPrefix     = "#"
 	historySearchMaxResults = 10
+)
+
+// historySearchSpace and historySearchSlash stand in for the completion word
+// separators while searching. go-prompt replaces only the word before the
+// cursor when a suggestion is accepted, so the whole search buffer must be one
+// word or a query like "git st" would turn into "#git git status".
+const (
+	historySearchSpace = "\u00a0" // no-break space
+	historySearchSlash = "\u2215" // division slash
+)
+
+var (
+	historySearchEncoder = strings.NewReplacer(" ", historySearchSpace, "/", historySearchSlash)
+	historySearchDecoder = strings.NewReplacer(historySearchSpace, " ", historySearchSlash, "/")
 )
 
 type (
@@ -296,10 +313,20 @@ func (s *Prompt) Run() error {
 	}
 
 	if s.historySearch {
-		baseOptions = append(baseOptions, prompt.OptionAddKeyBind(prompt.KeyBind{
-			Key: prompt.ControlR,
-			Fn:  s.activateHistorySearch,
-		}))
+		baseOptions = append(baseOptions,
+			prompt.OptionAddKeyBind(prompt.KeyBind{
+				Key: prompt.ControlR,
+				Fn:  s.activateHistorySearch,
+			}),
+			prompt.OptionAddASCIICodeBind(prompt.ASCIICodeBind{
+				ASCIICode: []byte(" "),
+				Fn:        s.insertHistorySearchText(" "),
+			}),
+			prompt.OptionAddASCIICodeBind(prompt.ASCIICodeBind{
+				ASCIICode: []byte("/"),
+				Fn:        s.insertHistorySearchText("/"),
+			}),
+		)
 	}
 
 	// Appended rather than folded into baseOptions so that an unconfigured
@@ -384,8 +411,15 @@ func (s *Prompt) alias(input string, aliases map[string]string) string {
 }
 
 func (s *Prompt) execute(input string) {
-	for strings.HasPrefix(input, historySearchPrefix) {
-		input = strings.TrimPrefix(input, historySearchPrefix)
+	input = historySearchDecoder.Replace(input)
+
+	// Enter without a selected suggestion runs the best match, like bash's
+	// reverse-i-search, and falls back to the query as typed.
+	if query, ok := strings.CutPrefix(input, historySearchPrefix); ok {
+		input = query
+		if matches := s.completeHistory(query); len(matches) > 0 {
+			input = matches[0].Text
+		}
 	}
 
 	input = strings.TrimSpace(input)
@@ -499,19 +533,33 @@ func (s *Prompt) complete(d prompt.Document) []prompt.Suggest {
 	return nil
 }
 
+// activateHistorySearch turns the current line into the search query.
 func (s *Prompt) activateHistorySearch(buf *prompt.Buffer) {
-	if strings.HasPrefix(buf.Text(), historySearchPrefix) {
+	text := buf.Text()
+	if strings.HasPrefix(text, historySearchPrefix) {
 		return
 	}
 
-	if n := len([]rune(buf.Text())); n > 0 {
-		buf.DeleteBeforeCursor(n)
-	}
+	buf.CursorRight(len([]rune(buf.Document().TextAfterCursor())))
+	buf.DeleteBeforeCursor(len([]rune(text)))
+	buf.InsertText(historySearchPrefix+historySearchEncoder.Replace(text), false, true)
+}
 
-	buf.InsertText(historySearchPrefix, false, true)
+// insertHistorySearchText inserts v, encoded while a history search is active.
+func (s *Prompt) insertHistorySearchText(v string) func(buf *prompt.Buffer) {
+	return func(buf *prompt.Buffer) {
+		text := v
+		if strings.HasPrefix(buf.Text(), historySearchPrefix) {
+			text = historySearchEncoder.Replace(v)
+		}
+
+		buf.InsertText(text, false, true)
+	}
 }
 
 func (s *Prompt) completeHistory(query string) []prompt.Suggest {
+	query = historySearchDecoder.Replace(query)
+
 	h, err := s.history.Load(context.Background())
 	if err != nil {
 		return nil
