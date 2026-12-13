@@ -25,8 +25,8 @@ require (
 	github.com/gookit/color v1.6.3
 	github.com/invopop/jsonschema v0.14.0
 	github.com/joho/godotenv v1.5.1
-	github.com/kubescape/go-git-url v0.0.35
-	github.com/lithammer/fuzzysearch v1.1.8
+	github.com/kubescape/go-git-url v0.0.38
+	github.com/lithammer/fuzzysearch v1.1.9
 	github.com/neilotoole/slogt v1.1.0
 	github.com/pkg/errors v0.9.1
 	github.com/samber/lo v1.53.0
