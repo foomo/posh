@@ -300,8 +300,9 @@ func (s *Prompt) Run() error {
 func (s *Prompt) newShell(histories []string) *rl.Shell {
 	shell := rl.NewShell(inputrc.WithApp("posh"))
 	for name, value := range map[string]any{
-		"autocomplete":           true,
-		"completion-ignore-case": true,
+		"autocomplete":              true,
+		"completion-ignore-case":    true,
+		"completion-list-separator": `""`,
 	} {
 		if err := shell.Config.Set(name, value); err != nil {
 			s.l.Debug("failed to set readline option", "name", name, "error", err)
@@ -314,12 +315,33 @@ func (s *Prompt) newShell(histories []string) *rl.Shell {
 	shell.History.Delete()
 	shell.History.Add("posh", newHistorySource(histories))
 
-	if !s.historySearch {
-		for _, keymap := range []string{"emacs", "emacs-standard", "vi-insert"} {
-			if binds, ok := shell.Config.Binds[keymap]; ok {
-				delete(binds, inputrc.Unescape(`\C-r`))
-			}
+	for _, keymap := range []string{"emacs", "emacs-standard", "vi-insert"} {
+		binds, ok := shell.Config.Binds[keymap]
+		if !ok {
+			continue
 		}
+
+		// Tab selects in the menu and keeps it open, as go-prompt did.
+		// Readline's default "complete" inserts the first candidate and
+		// hides the menu. Bindings from ~/.inputrc are left alone.
+		if bind := binds[inputrc.Unescape(`\C-i`)]; bind.Action == "" || bind.Action == "complete" {
+			binds[inputrc.Unescape(`\C-i`)] = inputrc.Bind{Action: "menu-complete"}
+		}
+
+		if bind := binds[inputrc.Unescape(`\e[Z`)]; bind.Action == "" {
+			binds[inputrc.Unescape(`\e[Z`)] = inputrc.Bind{Action: "menu-complete-backward"}
+		}
+
+		if !s.historySearch {
+			delete(binds, inputrc.Unescape(`\C-r`))
+		}
+	}
+
+	// Left and Right accept the selected candidate and move the cursor, as in
+	// go-prompt, instead of moving through the menu.
+	if binds, ok := shell.Config.Binds["menu-select"]; ok {
+		binds[inputrc.Unescape(`\e[C`)] = inputrc.Bind{Action: "forward-char"}
+		binds[inputrc.Unescape(`\e[D`)] = inputrc.Bind{Action: "backward-char"}
 	}
 
 	return shell
@@ -487,7 +509,8 @@ func (s *Prompt) completeLine(line []rune, cursor int) rl.Completions {
 		values = append(values, rl.Completion{Value: suggest.Text, Description: suggest.Description})
 	}
 
-	return rl.CompleteRaw(values).NoSort()
+	// One candidate per row with its description, as go-prompt showed them.
+	return rl.CompleteRaw(values).NoSort().DisplayList()
 }
 
 // complete returns the suggestions for the text before the cursor.
