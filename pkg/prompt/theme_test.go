@@ -16,7 +16,7 @@ func TestWithThemeUnconfigured(t *testing.T) {
 
 	subject, err := prompt.New(log.NewFmt(), prompt.WithTheme(""))
 	require.NoError(t, err)
-	assert.True(t, prompt.HasEditorColors(subject))
+	assert.NotNil(t, prompt.EditorStyles(subject).Menu.Text.GetBackground())
 }
 
 // TestWithThemeRejectsUnknown surfaces a typo in .posh.yaml at startup rather

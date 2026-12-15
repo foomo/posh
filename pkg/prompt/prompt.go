@@ -17,6 +17,7 @@ import (
 	"github.com/foomo/posh/pkg/env"
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/prompt/check"
+	"github.com/foomo/posh/pkg/prompt/editor"
 	"github.com/foomo/posh/pkg/prompt/flair"
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/prompt/history"
@@ -29,7 +30,12 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-const historySearchMaxResults = 10
+const (
+	historySearchMaxResults = 10
+	// wordSeparators end the word a chosen suggestion replaces, the file path
+	// separators posh configured go-prompt with.
+	wordSeparators = " /"
+)
 
 type (
 	Prompt struct {
@@ -248,43 +254,45 @@ func (s *Prompt) Run() error {
 		return err
 	}
 
-	var searchHistory func(string) []goprompt.Suggest
-	if s.historySearch {
-		searchHistory = s.completeHistory
-	}
-
+	history := editor.NewHistory(histories)
 	styles := s.editorStyles()
 
+	var search editor.Source
+	if s.historySearch {
+		search = editor.Lines{Search: s.completeHistory}
+	}
+
 	for {
-		editor := newEditor(s.livePrefix(), histories, s.complete, searchHistory, styles)
-		editor.title = s.title
+		ed := editor.New(editor.Options{
+			Prefix:   s.livePrefix(),
+			Title:    s.title,
+			History:  history,
+			Complete: editor.Words{Complete: s.complete, Separators: wordSeparators},
+			Search:   search,
+			Styles:   styles,
+		})
 
 		for {
-			if _, err := tea.NewProgram(editor, tea.WithContext(s.ctx)).Run(); err != nil {
+			if _, err := tea.NewProgram(ed, tea.WithContext(s.ctx)).Run(); err != nil {
 				return err
 			}
 
-			if editor.result != editorClear {
+			if ed.Result() != editor.Cleared {
 				break
 			}
 
 			// Ctrl+L: clear the screen and edit the same line on.
 			fmt.Fprint(os.Stdout, ansi.CursorHomePosition+ansi.EraseEntireScreen)
-
-			editor.result = editorPending
+			ed.Resume()
 		}
 
-		if editor.result == editorExit {
+		if ed.Result() == editor.Exited {
 			break
 		}
 
-		line := strings.TrimSpace(editor.Line())
-		if editor.result != editorLine || line == "" {
+		line := strings.TrimSpace(ed.Line())
+		if ed.Result() != editor.Accepted || line == "" {
 			continue
-		}
-
-		if n := len(histories); n == 0 || histories[n-1] != line {
-			histories = append(histories, line)
 		}
 
 		if line == "exit" {
@@ -314,37 +322,29 @@ func (s *Prompt) Run() error {
 // ~ Private methods
 // ------------------------------------------------------------------------------------------------
 
-// editorStyles returns the completion menu colors: go-prompt's defaults, or
-// the theme's colors, which the menu renders exactly rather than as the
-// nearest of 16.
-func (s *Prompt) editorStyles() editorStyles {
-	style := func(fg, bg color.Color) lipgloss.Style {
-		return lipgloss.NewStyle().Foreground(fg).Background(bg)
-	}
-
+// editorStyles returns the editor's colors: go-prompt's defaults, or the
+// theme's colors, which the menu renders exactly rather than as the nearest of
+// 16.
+func (s *Prompt) editorStyles() editor.Styles {
 	if s.theme == nil || s.theme.Capability() == theme.CapabilityNone {
-		white, black := lipgloss.Color("15"), lipgloss.Color("0")
-		cyan, turquoise := lipgloss.Color("6"), lipgloss.Color("14")
-
-		return editorStyles{
-			text:         style(white, cyan),
-			selectedText: style(black, turquoise).Bold(true),
-			desc:         style(black, turquoise),
-			selectedDesc: style(white, cyan),
-			thumb:        lipgloss.NewStyle().Background(lipgloss.Color("8")),
-			track:        lipgloss.NewStyle().Background(cyan),
-		}
+		return editor.DefaultStyles()
 	}
 
 	hex := func(r theme.Role) color.Color { return lipgloss.Color(s.theme.Hex(r)) }
+	style := func(fg, bg theme.Role) lipgloss.Style {
+		return lipgloss.NewStyle().Foreground(hex(fg)).Background(hex(bg))
+	}
 
-	return editorStyles{
-		text:         style(hex(theme.RoleText), hex(theme.RoleSurface)),
-		selectedText: style(hex(theme.RoleSurface), hex(theme.RoleText)).Bold(true),
-		desc:         style(hex(theme.RoleMuted), hex(theme.RoleSurface)),
-		selectedDesc: style(hex(theme.RoleSurface), hex(theme.RoleText)),
-		thumb:        lipgloss.NewStyle().Background(hex(theme.RoleMuted)),
-		track:        lipgloss.NewStyle().Background(hex(theme.RoleSurface)),
+	return editor.Styles{
+		Menu: editor.MenuStyles{
+			Text:                style(theme.RoleText, theme.RoleSurface),
+			SelectedText:        style(theme.RoleSurface, theme.RoleText).Bold(true),
+			Description:         style(theme.RoleMuted, theme.RoleSurface),
+			SelectedDescription: style(theme.RoleSurface, theme.RoleText),
+			Thumb:               lipgloss.NewStyle().Background(hex(theme.RoleMuted)),
+			Track:               lipgloss.NewStyle().Background(hex(theme.RoleSurface)),
+		},
+		SearchLabel: lipgloss.NewStyle().Foreground(hex(theme.RoleMuted)),
 	}
 }
 
