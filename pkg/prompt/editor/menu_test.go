@@ -3,10 +3,9 @@ package editor_test
 import (
 	"testing"
 
-	"github.com/foomo/posh/pkg/prompt/suggest"
-
 	"github.com/charmbracelet/x/ansi"
 	"github.com/foomo/posh/pkg/prompt/editor"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )

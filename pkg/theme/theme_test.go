@@ -126,6 +126,49 @@ func TestFlavorsDiffer(t *testing.T) {
 	}
 
 	assert.Equal(t, lipgloss.Color(mocha.Hex(theme.RoleText)), mocha.Color(theme.RoleText))
+
+	// The text role in particular has to flip on 16 colors too, or the menu is
+	// illegible on one of the two backgrounds.
+	mocha, err = theme.New(theme.WithFlavor(theme.FlavorMocha), theme.WithCapability(theme.Capability16))
+	require.NoError(t, err)
+
+	latte, err = theme.New(theme.WithFlavor(theme.FlavorLatte), theme.WithCapability(theme.Capability16))
+	require.NoError(t, err)
+
+	assert.NotEqual(t, mocha.Color(theme.RoleText), latte.Color(theme.RoleText))
+	assert.NotEqual(t, mocha.Color(theme.RoleSurface), latte.Color(theme.RoleSurface))
+}
+
+// TestDetectCapability pins the terminals that were taken for more colors than
+// they have, or colored against the user's wish.
+func TestDetectCapability(t *testing.T) {
+	tests := []struct {
+		name string
+		env  map[string]string
+		want theme.Capability
+	}{
+		{name: "xterm", env: map[string]string{"TERM": "xterm"}, want: theme.Capability16},
+		{name: "256 colors", env: map[string]string{"TERM": "xterm-256color"}, want: theme.Capability256},
+		{name: "truecolor", env: map[string]string{"TERM": "xterm-256color", "COLORTERM": "truecolor"}, want: theme.CapabilityTrueColor},
+		{name: "dumb", env: map[string]string{"TERM": "dumb"}, want: theme.CapabilityNone},
+		{name: "no color", env: map[string]string{"TERM": "xterm-256color", "NO_COLOR": "1"}, want: theme.CapabilityNone},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, key := range []string{"COLORTERM", "NO_COLOR", "CLICOLOR", "CLICOLOR_FORCE", "TMUX", "WT_SESSION"} {
+				t.Setenv(key, "")
+			}
+
+			t.Setenv("TTY_FORCE", "1")
+
+			for key, value := range tt.env {
+				t.Setenv(key, value)
+			}
+
+			assert.Equal(t, tt.want, theme.DetectCapability())
+		})
+	}
 }
 
 func TestNoColorYieldsDefaults(t *testing.T) {

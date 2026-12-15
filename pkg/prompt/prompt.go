@@ -53,7 +53,6 @@ type (
 		commands      command.Commands
 		aliases       map[string]string
 		theme         *theme.Theme
-		// inputRegex - split cmd into args
 	}
 	Option func(*Prompt) error
 )

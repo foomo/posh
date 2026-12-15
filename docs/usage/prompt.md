@@ -106,5 +106,5 @@ Use this to surface anything the operator should know about *before* they start 
 ## Colours
 
 Set `prompt.theme` in `.posh.yaml` to
-one of the [Catppuccin flavours](/usage/theming) and the prefix, input line and
+one of the [Catppuccin flavours](/usage/theming) and the prefix and
 completion dropdown are recoloured for you. It is off unless configured.

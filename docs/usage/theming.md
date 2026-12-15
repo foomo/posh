@@ -23,8 +23,9 @@ silently, so a typo surfaces immediately.
 
 ## Scope
 
-Theming affects the **prompt only**: the cursor prefix, the input line and the
-completion dropdown (suggestions, descriptions and the scrollbar). Log output,
+Theming affects the **prompt only**: the cursor prefix, the
+completion dropdown (suggestions, descriptions and the scrollbar) and the label
+of the history search. What you type keeps the terminal's own color. Log output,
 tables, trees, the startup banner and pre-flight checks are unchanged.
 
 The dropdown is the part worth setting: the default colors are white on
@@ -38,8 +39,8 @@ the nearest ones.
 
 On a terminal with only 16 colors, each role has a hand-picked ANSI slot. If you
 run a Catppuccin *terminal* theme, those slots already hold Catppuccin values.
-When the terminal reports no color support at all, the theme yields the
-terminal's defaults.
+When the terminal reports no color support at all, or with `NO_COLOR=1`, the
+theme yields the terminal's defaults.
 
 ## For plugin authors
 

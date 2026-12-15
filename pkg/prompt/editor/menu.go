@@ -3,15 +3,14 @@ package editor
 import (
 	"strings"
 
-	"github.com/foomo/posh/pkg/prompt/suggest"
-
 	"github.com/charmbracelet/x/ansi"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/pkg/errors"
 )
 
 type (
-	// Menu is a dropdown of suggestions with a selection, drawn as
-	// a text and a description column and a scrollbar.
+	// Menu is a dropdown of suggestions with a selection, drawn as a
+	// text and a description column and a scrollbar.
 	// Next past the last suggestion, or Prev before the first, selects none.
 	Menu struct {
 		maxRows  int

@@ -1,6 +1,7 @@
 package suggest
 
 import (
+	"slices"
 	"strings"
 )
 
@@ -29,23 +30,28 @@ func FilterFuzzy(suggests []Suggest, sub string, ignoreCase bool) []Suggest {
 }
 
 // FilterCombined ranks the matches: those starting with sub first, then those
-// containing it, then the fuzzy ones. A text matched more than once is listed
-// at its best rank.
+// containing it, then the fuzzy ones. A match is skipped when an earlier rank
+// lists its text already. Equal texts starting with sub, or matching only
+// fuzzily, are all kept; of those merely containing it only the first is.
 func FilterCombined(suggests []Suggest, sub string, ignoreCase bool) []Suggest {
 	ret := make([]Suggest, 0, len(suggests))
 	seen := make(map[string]struct{}, len(suggests))
 
-	for _, fn := range []Filter{FilterHasPrefix, FilterContains, FilterFuzzy} {
-		matches := fn(suggests, sub, ignoreCase)
-		for _, match := range matches {
-			if _, ok := seen[match.Text]; !ok {
-				ret = append(ret, match)
-			}
-		}
+	for _, match := range FilterHasPrefix(suggests, sub, ignoreCase) {
+		seen[match.Text] = struct{}{}
+		ret = append(ret, match)
+	}
 
-		// after the loop: equal texts of the same rank are all kept
-		for _, match := range matches {
+	for _, match := range FilterContains(suggests, sub, ignoreCase) {
+		if _, ok := seen[match.Text]; !ok {
 			seen[match.Text] = struct{}{}
+			ret = append(ret, match)
+		}
+	}
+
+	for _, match := range FilterFuzzy(suggests, sub, ignoreCase) {
+		if _, ok := seen[match.Text]; !ok {
+			ret = append(ret, match)
 		}
 	}
 
@@ -82,13 +88,15 @@ func filter(suggests []Suggest, sub string, ignoreCase bool, match func(s, sub s
 }
 
 func containsInOrder(s, sub string) bool {
+	rest := []rune(s)
+
 	for _, want := range sub {
-		i := strings.IndexRune(s, want)
+		i := slices.Index(rest, want)
 		if i < 0 {
 			return false
 		}
 
-		s = s[i+len(string(want)):]
+		rest = rest[i+1:]
 	}
 
 	return true

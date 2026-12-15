@@ -33,8 +33,20 @@ func TestFilterCombined_Ranks(t *testing.T) {
 	assert.Equal(t, suggests, suggest.FilterCombined(suggests, "", true))
 }
 
+// TestFilterCombined_EqualTexts pins which suggestions of the same text are
+// listed, as an alias and a command may share their name.
+func TestFilterCombined_EqualTexts(t *testing.T) {
+	t.Parallel()
+
+	suggests := []suggest.Suggest{{Text: "my-kctl", Description: "alias"}, {Text: "my-kctl", Description: "command"}}
+
+	assert.Equal(t, suggests, suggest.FilterCombined(suggests, "my", true))
+	assert.Equal(t, suggests[:1], suggest.FilterCombined(suggests, "kctl", true))
+	assert.Equal(t, suggests, suggest.FilterCombined(suggests, "mctl", true))
+}
+
 // TestFilterFuzzy_MultiByte pins that matching goes on after the whole
-// character rather than after its first byte.
+// character, also when the text is not valid UTF-8 as file names may be.
 func TestFilterFuzzy_MultiByte(t *testing.T) {
 	t.Parallel()
 
@@ -42,4 +54,7 @@ func TestFilterFuzzy_MultiByte(t *testing.T) {
 
 	assert.Equal(t, suggests[:1], suggest.FilterFuzzy(suggests, "übü", false))
 	assert.Empty(t, suggest.FilterFuzzy(suggests, "üüü", false))
+
+	invalid := []suggest.Suggest{{Text: "x\xff"}}
+	assert.Equal(t, invalid, suggest.FilterFuzzy(invalid, "\xff", false))
 }
