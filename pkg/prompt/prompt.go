@@ -2,16 +2,22 @@ package prompt
 
 import (
 	"context"
+	"fmt"
+	"image/color"
+	"os"
 	"slices"
 	"strings"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/c-bata/go-prompt"
-	"github.com/c-bata/go-prompt/completer"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/env"
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/prompt/check"
+	"github.com/foomo/posh/pkg/prompt/editor"
 	"github.com/foomo/posh/pkg/prompt/flair"
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/prompt/history"
@@ -25,25 +31,10 @@ import (
 )
 
 const (
-	// historySearchPrefix marks the buffer as a history search. A single rune,
-	// so one backspace removes it whole, and harmless if it ever reaches sh:
-	// the line is then a comment.
-	historySearchPrefix     = "#"
 	historySearchMaxResults = 10
-)
-
-// historySearchSpace and historySearchSlash stand in for the completion word
-// separators while searching. go-prompt replaces only the word before the
-// cursor when a suggestion is accepted, so the whole search buffer must be one
-// word or a query like "git st" would turn into "#git git status".
-const (
-	historySearchSpace = "\u00a0" // no-break space
-	historySearchSlash = "\u2215" // division slash
-)
-
-var (
-	historySearchEncoder = strings.NewReplacer(" ", historySearchSpace, "/", historySearchSlash)
-	historySearchDecoder = strings.NewReplacer(historySearchSpace, " ", historySearchSlash, "/")
+	// wordSeparators end the word a chosen suggestion replaces, the file path
+	// separators posh configured go-prompt with.
+	wordSeparators = " /"
 )
 
 type (
@@ -161,6 +152,10 @@ func WithFilter(v goprompt.Filter) Option {
 	}
 }
 
+// WithPromptOptions configured go-prompt, which posh no longer uses for its
+// interactive prompt.
+//
+// Deprecated: the options are ignored, Run logs a warning when any are set.
 func WithPromptOptions(v ...prompt.Option) Option {
 	return func(o *Prompt) error {
 		o.promptOptions = v
@@ -247,98 +242,9 @@ func (s *Prompt) Run() error {
 		return err
 	}
 
-	baseOptions := []prompt.Option{
-		prompt.OptionTitle(s.title),
-		prompt.OptionPrefix(s.prefix),
-		prompt.OptionLivePrefix(func() (string, bool) {
-			if s.prefixGit {
-				r, err := git.PlainOpenWithOptions(env.ProjectRoot(), &git.PlainOpenOptions{})
-				if err != nil {
-					s.l.Debug("failed to open git repository", "error", err)
-				}
-
-				ref, err := r.Head()
-				if err != nil {
-					s.l.Debug("failed to fetch HEAD", "error", err)
-				}
-
-				if ref == nil {
-					return s.prefix, false
-				}
-
-				name := ref.Name().Short()
-				if !ref.Name().IsBranch() {
-					name = ref.Hash().String()[:7]
-				}
-
-				var tags []string
-
-				if t, err := r.Tags(); err == nil {
-					_ = t.ForEach(func(reference *plumbing.Reference) error {
-						if ref.Hash() == reference.Hash() {
-							tags = append(tags, reference.Name().Short())
-						}
-
-						return nil
-					})
-				}
-
-				if len(tags) > 0 {
-					name += " ∘ " + strings.Join(tags, ", ")
-				}
-
-				return s.prefix[:len(s.prefix)-4] + "(" + name + ") › ", true
-			}
-
-			return "", false
-		}),
-		prompt.OptionPrefixTextColor(prompt.Cyan),
-		prompt.OptionInputTextColor(prompt.DefaultColor),
-		prompt.OptionCompletionWordSeparator(completer.FilePathCompletionSeparator),
-		prompt.OptionHistoryIgnoreDuplicates(),
-		prompt.OptionSetExitCheckerOnInput(func(in string, breakline bool) bool {
-			return breakline && in == "exit"
-		}),
-		prompt.OptionHistory(histories),
-		// macos alt+left fix
-		prompt.OptionAddASCIICodeBind(prompt.ASCIICodeBind{
-			ASCIICode: []byte{0x1b, 0x62},
-			Fn:        prompt.GoLeftWord,
-		}),
-		// macos alt+right fix
-		prompt.OptionAddASCIICodeBind(prompt.ASCIICodeBind{
-			ASCIICode: []byte{0x1b, 0x66},
-			Fn:        prompt.GoRightWord,
-		}),
+	if len(s.promptOptions) > 0 {
+		s.l.Warn("prompt: WithPromptOptions is no longer supported, the go-prompt options are ignored")
 	}
-
-	if s.historySearch {
-		baseOptions = append(baseOptions,
-			prompt.OptionAddKeyBind(prompt.KeyBind{
-				Key: prompt.ControlR,
-				Fn:  s.activateHistorySearch,
-			}),
-			prompt.OptionAddASCIICodeBind(prompt.ASCIICodeBind{
-				ASCIICode: []byte(" "),
-				Fn:        s.insertHistorySearchText(" "),
-			}),
-			prompt.OptionAddASCIICodeBind(prompt.ASCIICodeBind{
-				ASCIICode: []byte("/"),
-				Fn:        s.insertHistorySearchText("/"),
-			}),
-		)
-	}
-
-	// Appended rather than folded into baseOptions so that an unconfigured
-	// shell keeps exactly the colors it had before theming existed: with no
-	// theme, not one color option changes.
-	baseOptions = append(baseOptions, s.themeOptions()...)
-
-	p := prompt.New(
-		s.execute,
-		s.complete,
-		append(baseOptions, s.promptOptions...)...,
-	)
 
 	if err := s.flair(s.title); err != nil {
 		return err
@@ -348,7 +254,56 @@ func (s *Prompt) Run() error {
 		return err
 	}
 
-	p.Run()
+	history := editor.NewHistory(histories)
+	styles := s.editorStyles()
+
+	var search editor.Source
+	if s.historySearch {
+		search = editor.Lines{Search: s.completeHistory}
+	}
+
+	for {
+		inst, err := editor.New(
+			editor.WithPrefix(s.livePrefix()),
+			editor.WithTitle(s.title),
+			editor.WithHistory(history),
+			editor.WithComplete(editor.Words{Complete: s.complete, Separators: wordSeparators}),
+			editor.WithSearch(search),
+			editor.WithStyles(styles),
+		)
+		if err != nil {
+			return err
+		}
+
+		for {
+			if _, err := tea.NewProgram(inst, tea.WithContext(s.ctx)).Run(); err != nil {
+				return err
+			}
+
+			if inst.Result() != editor.Cleared {
+				break
+			}
+
+			// Ctrl+L: clear the screen and edit the same line on.
+			fmt.Fprint(os.Stdout, ansi.CursorHomePosition+ansi.EraseEntireScreen)
+			inst.Resume()
+		}
+
+		if inst.Result() == editor.Exited {
+			break
+		}
+
+		line := strings.TrimSpace(inst.Line())
+		if inst.Result() != editor.Accepted || line == "" {
+			continue
+		}
+
+		if line == "exit" {
+			break
+		}
+
+		s.execute(line)
+	}
 
 	ctx, cancel := context.WithTimeout(s.ctx, 3*time.Second)
 	defer cancel()
@@ -370,33 +325,96 @@ func (s *Prompt) Run() error {
 // ~ Private methods
 // ------------------------------------------------------------------------------------------------
 
-// themeOptions returns the color options for the configured theme, or nothing
-// at all when none is configured.
-//
-// go-prompt is limited to the 16 ANSI colors — its color type has no 256-color
-// or truecolor path — so these are nearest-slot approximations rather than
-// exact Catppuccin values. In practice that usually still lands right: a user
-// running a Catppuccin terminal theme has those slots remapped already.
-func (s *Prompt) themeOptions() []prompt.Option {
-	if s.theme == nil {
-		return nil
+// editorStyles returns the editor's colors: go-prompt's defaults, or the
+// theme's colors, which the menu renders exactly rather than as the nearest of
+// 16.
+func (s *Prompt) editorStyles() editor.Styles {
+	if s.theme == nil || s.theme.Capability() == theme.CapabilityNone {
+		return editor.DefaultStyles()
 	}
 
-	return []prompt.Option{
-		prompt.OptionPrefixTextColor(s.theme.Prompt(theme.RolePrimary)),
-		prompt.OptionInputTextColor(s.theme.Prompt(theme.RoleText)),
-		prompt.OptionSuggestionTextColor(s.theme.Prompt(theme.RoleText)),
-		prompt.OptionSuggestionBGColor(s.theme.Prompt(theme.RoleSurface)),
-		prompt.OptionSelectedSuggestionTextColor(s.theme.Prompt(theme.RoleSurface)),
-		prompt.OptionSelectedSuggestionBGColor(s.theme.Prompt(theme.RoleText)),
-		prompt.OptionDescriptionTextColor(s.theme.Prompt(theme.RoleMuted)),
-		prompt.OptionDescriptionBGColor(s.theme.Prompt(theme.RoleSurface)),
-		prompt.OptionSelectedDescriptionTextColor(s.theme.Prompt(theme.RoleSurface)),
-		prompt.OptionSelectedDescriptionBGColor(s.theme.Prompt(theme.RoleText)),
-		prompt.OptionPreviewSuggestionTextColor(s.theme.Prompt(theme.RoleSuccess)),
-		prompt.OptionScrollbarThumbColor(s.theme.Prompt(theme.RoleMuted)),
-		prompt.OptionScrollbarBGColor(s.theme.Prompt(theme.RoleSurface)),
+	hex := func(r theme.Role) color.Color { return lipgloss.Color(s.theme.Hex(r)) }
+	style := func(fg, bg theme.Role) lipgloss.Style {
+		return lipgloss.NewStyle().Foreground(hex(fg)).Background(hex(bg))
 	}
+
+	return editor.Styles{
+		Menu: editor.MenuStyles{
+			Text:                style(theme.RoleText, theme.RoleSurface),
+			SelectedText:        style(theme.RoleSurface, theme.RoleText).Bold(true),
+			Description:         style(theme.RoleMuted, theme.RoleSurface),
+			SelectedDescription: style(theme.RoleSurface, theme.RoleText),
+			Thumb:               lipgloss.NewStyle().Background(hex(theme.RoleMuted)),
+			Track:               lipgloss.NewStyle().Background(hex(theme.RoleSurface)),
+		},
+		SearchLabel: lipgloss.NewStyle().Foreground(hex(theme.RoleMuted)),
+	}
+}
+
+// livePrefix returns the colored prompt prefix, with the git HEAD when
+// WithPrefixGit is set. Run builds it once per line: reading the refs takes
+// tens of milliseconds in a repo with a few hundred of them.
+func (s *Prompt) livePrefix() string {
+	prefix := s.prefix
+	if value, ok := s.gitPrefix(); ok {
+		prefix = value
+	}
+
+	fg := lipgloss.Color("6")
+
+	if s.theme != nil {
+		if s.theme.Capability() == theme.CapabilityNone {
+			return prefix
+		}
+
+		fg = lipgloss.Color(s.theme.Hex(theme.RolePrimary))
+	}
+
+	return lipgloss.NewStyle().Foreground(fg).Render(prefix)
+}
+
+func (s *Prompt) gitPrefix() (string, bool) {
+	if !s.prefixGit {
+		return "", false
+	}
+
+	r, err := git.PlainOpenWithOptions(env.ProjectRoot(), &git.PlainOpenOptions{})
+	if err != nil {
+		s.l.Debug("failed to open git repository", "error", err)
+		return "", false
+	}
+
+	ref, err := r.Head()
+	if err != nil {
+		s.l.Debug("failed to fetch HEAD", "error", err)
+	}
+
+	if ref == nil {
+		return "", false
+	}
+
+	name := ref.Name().Short()
+	if !ref.Name().IsBranch() {
+		name = ref.Hash().String()[:7]
+	}
+
+	var tags []string
+
+	if t, err := r.Tags(); err == nil {
+		_ = t.ForEach(func(reference *plumbing.Reference) error {
+			if ref.Hash() == reference.Hash() {
+				tags = append(tags, reference.Name().Short())
+			}
+
+			return nil
+		})
+	}
+
+	if len(tags) > 0 {
+		name += " ∘ " + strings.Join(tags, ", ")
+	}
+
+	return s.prefix[:len(s.prefix)-4] + "(" + name + ") › ", true
 }
 
 func (s *Prompt) alias(input string, aliases map[string]string) string {
@@ -411,17 +429,6 @@ func (s *Prompt) alias(input string, aliases map[string]string) string {
 }
 
 func (s *Prompt) execute(input string) {
-	input = historySearchDecoder.Replace(input)
-
-	// Enter without a selected suggestion runs the best match, like bash's
-	// reverse-i-search, and falls back to the query as typed.
-	if query, ok := strings.CutPrefix(input, historySearchPrefix); ok {
-		input = query
-		if matches := s.completeHistory(query); len(matches) > 0 {
-			input = matches[0].Text
-		}
-	}
-
 	input = strings.TrimSpace(input)
 	if input == "" {
 		return
@@ -466,17 +473,13 @@ func (s *Prompt) execute(input string) {
 	}
 }
 
-func (s *Prompt) complete(d prompt.Document) []prompt.Suggest {
-	input := d.TextBeforeCursor()
-	if input == "" {
+// complete returns the suggestions for the text before the cursor.
+func (s *Prompt) complete(input string) []goprompt.Suggest {
+	if strings.TrimSpace(input) == "" {
 		return nil
 	}
 
-	if s.historySearch {
-		if rest, ok := strings.CutPrefix(input, historySearchPrefix); ok {
-			return s.completeHistory(rest)
-		}
-	}
+	word := input[strings.LastIndexByte(input, ' ')+1:]
 
 	input = s.alias(input, s.aliases)
 
@@ -485,17 +488,15 @@ func (s *Prompt) complete(d prompt.Document) []prompt.Suggest {
 		return nil
 	}
 
-	word := d.GetWordBeforeCursor()
-
 	// return root completion
 	if s.readline.IsModeDefault() && s.readline.Args().LenIs(0) {
-		var suggests []prompt.Suggest
+		var suggests []goprompt.Suggest
 		for key, value := range s.aliases {
-			suggests = append(suggests, prompt.Suggest{Text: key, Description: "Alias: " + value})
+			suggests = append(suggests, goprompt.Suggest{Text: key, Description: "Alias: " + value})
 		}
 
 		for _, inst := range s.Commands().List() {
-			suggests = append(suggests, prompt.Suggest{Text: inst.Name(), Description: inst.Description()})
+			suggests = append(suggests, goprompt.Suggest{Text: inst.Name(), Description: inst.Description()})
 		}
 
 		return s.filter(suggests, word, true)
@@ -533,33 +534,8 @@ func (s *Prompt) complete(d prompt.Document) []prompt.Suggest {
 	return nil
 }
 
-// activateHistorySearch turns the current line into the search query.
-func (s *Prompt) activateHistorySearch(buf *prompt.Buffer) {
-	text := buf.Text()
-	if strings.HasPrefix(text, historySearchPrefix) {
-		return
-	}
-
-	buf.CursorRight(len([]rune(buf.Document().TextAfterCursor())))
-	buf.DeleteBeforeCursor(len([]rune(text)))
-	buf.InsertText(historySearchPrefix+historySearchEncoder.Replace(text), false, true)
-}
-
-// insertHistorySearchText inserts v, encoded while a history search is active.
-func (s *Prompt) insertHistorySearchText(v string) func(buf *prompt.Buffer) {
-	return func(buf *prompt.Buffer) {
-		text := v
-		if strings.HasPrefix(buf.Text(), historySearchPrefix) {
-			text = historySearchEncoder.Replace(v)
-		}
-
-		buf.InsertText(text, false, true)
-	}
-}
-
-func (s *Prompt) completeHistory(query string) []prompt.Suggest {
-	query = historySearchDecoder.Replace(query)
-
+// completeHistory returns the history lines matching query, newest first.
+func (s *Prompt) completeHistory(query string) []goprompt.Suggest {
 	h, err := s.history.Load(context.Background())
 	if err != nil {
 		return nil
@@ -570,7 +546,7 @@ func (s *Prompt) completeHistory(query string) []prompt.Suggest {
 	}
 
 	seen := make(map[string]struct{}, len(h))
-	suggests := make([]prompt.Suggest, 0, historySearchMaxResults)
+	suggests := make([]goprompt.Suggest, 0, historySearchMaxResults)
 
 	for _, line := range slices.Backward(h) {
 		if line == "" {
@@ -586,7 +562,7 @@ func (s *Prompt) completeHistory(query string) []prompt.Suggest {
 		}
 
 		seen[line] = struct{}{}
-		suggests = append(suggests, prompt.Suggest{Text: line, Description: ""})
+		suggests = append(suggests, goprompt.Suggest{Text: line, Description: ""})
 
 		if len(suggests) >= historySearchMaxResults {
 			break
