@@ -3,7 +3,7 @@ package cache
 import (
 	"sync"
 
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 )
 
 type MemoryNamespace struct {
@@ -41,8 +41,8 @@ func (c *MemoryNamespace) Keys() []string {
 	return keys
 }
 
-func (c *MemoryNamespace) GetSuggests(key string, cb func() any) []goprompt.Suggest {
-	if v, ok := c.Get(key, cb).([]goprompt.Suggest); ok {
+func (c *MemoryNamespace) GetSuggests(key string, cb func() any) []suggest.Suggest {
+	if v, ok := c.Get(key, cb).([]suggest.Suggest); ok {
 		return v
 	}
 

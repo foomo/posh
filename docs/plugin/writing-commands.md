@@ -193,17 +193,17 @@ Three flavours, picked by the parser's mode:
 | `PassThroughFlagsCompleter` | Flags forwarded to a wrapped CLI |
 
 ```go
-import "github.com/foomo/posh/pkg/prompt/goprompt"
+import "github.com/foomo/posh/pkg/prompt/suggest"
 
-func (c *Hello) CompleteArguments(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
-    return []goprompt.Suggest{
+func (c *Hello) CompleteArguments(ctx context.Context, r *readline.Readline) []suggest.Suggest {
+    return []suggest.Suggest{
         {Text: "kevin", Description: "the maintainer"},
         {Text: "world", Description: "the default"},
     }
 }
 ```
 
-Suggestions are filtered by the prompt's filter (`goprompt.FilterCombined` by default) — you don't need to do prefix matching yourself, just return everything plausible.
+Suggestions are filtered by the prompt's filter (`suggest.FilterCombined` by default) — you don't need to do prefix matching yourself, just return everything plausible.
 
 For dynamic completions (e.g. "list of running pods"), keep them cheap or memoise. The prompt calls your completer on every keystroke; a 200ms RPC will feel awful.
 
@@ -271,7 +271,7 @@ func NewKube(l log.Logger) *Kube {
                     Description: "switch context",
                     Args: tree.Args{{
                         Name: "context",
-                        Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+                        Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
                             return listKubeContexts(ctx)
                         },
                     }},
@@ -302,7 +302,7 @@ func (c *Kube) Help(ctx context.Context, r *readline.Readline) string {
 func (c *Kube) Execute(ctx context.Context, r *readline.Readline) error {
     return c.tree.Execute(ctx, r)
 }
-func (c *Kube) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Kube) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
     return c.tree.Complete(ctx, r)
 }
 ```

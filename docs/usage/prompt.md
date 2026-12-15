@@ -25,7 +25,7 @@ Press `<Tab>` at any point to see suggestions. The completion engine knows about
 
 - The list of registered commands (top-level)
 - Each command's flags, arguments and pass-through args (if it implements the relevant `*Completer` interface — see [Writing Commands](/plugin/writing-commands#completion))
-- File paths in argument position, when the command opts into `goprompt.FilePathCompletion`
+- Whatever else a command looks up for its arguments, such as file paths or running pods
 
 There's no `--help` discovery flag like cobra has — instead, type `help <command>` for any command implementing `Helper`.
 
@@ -103,10 +103,8 @@ prompt.WithCheckers(
 
 Use this to surface anything the operator should know about *before* they start typing — e.g. "you're on a stale branch", "your local kube context is `prod`", "the dev DB is currently down".
 
-## Custom prompt options
+## Colours
 
-The plugin can pass arbitrary `c-bata/go-prompt` options through `prompt.WithPromptOptions(...)`, e.g. for changing the suggestion colour scheme, the maximum suggestion list length, or the keybinding for autocomplete. See `pkg/prompt/prompt.go` for the option list applied by default. Your options are applied *after* the defaults, so they win.
-
-For colours specifically there is a shortcut: set `prompt.theme` in `.posh.yaml` to
-one of the [Catppuccin flavours](/usage/theming) and the prefix, input line and
+Set `prompt.theme` in `.posh.yaml` to
+one of the [Catppuccin flavours](/usage/theming) and the prefix and
 completion dropdown are recoloured for you. It is off unless configured.

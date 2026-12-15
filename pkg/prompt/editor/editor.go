@@ -7,7 +7,7 @@
 //     chosen suggestion changes the line: [Words] completes the word before
 //     the cursor, [Lines] offers whole lines for a history search.
 //
-// The editor keeps go-prompt's flow: the menu shows as you type, Tab and Down
+// The menu shows as you type, Tab and Down
 // select the next suggestion and Shift+Tab and Up the previous one, previewed
 // in the line, and any other key accepts the selection first. With nothing
 // selected, Up and Down go through the history. Ctrl+R searches the history

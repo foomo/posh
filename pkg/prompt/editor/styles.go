@@ -21,7 +21,7 @@ type (
 	}
 )
 
-// DefaultStyles returns go-prompt's colors.
+// DefaultStyles returns the colors used without a theme.
 func DefaultStyles() Styles {
 	white, black := lipgloss.Color("15"), lipgloss.Color("0")
 	cyan, turquoise := lipgloss.Color("6"), lipgloss.Color("14")

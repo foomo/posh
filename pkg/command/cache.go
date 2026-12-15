@@ -9,7 +9,7 @@ import (
 	"github.com/foomo/posh/pkg/cache"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"github.com/samber/lo"
@@ -43,7 +43,7 @@ func NewCache(l log.Logger, cache cache.Cache) *Cache {
 						Description: "Name of namespace to clear.",
 						Repeat:      true,
 						Optional:    true,
-						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 							return suggests.List(lo.Keys(inst.cache.List()))
 						},
 					},
@@ -62,14 +62,14 @@ func NewCache(l log.Logger, cache cache.Cache) *Cache {
 					{
 						Name:        "Namespace",
 						Description: "Name of the namespace.",
-						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 							return suggests.List(lo.Keys(inst.cache.List()))
 						},
 					},
 					{
 						Name:        "Key",
 						Description: "Name of the cached key.",
-						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 							return suggests.List(inst.cache.Get(r.Args().At(1)).Keys())
 						},
 					},
@@ -117,7 +117,7 @@ func (c *Cache) Skill(ctx context.Context, name string) string {
 		"value recomputes it, the only cost is the recomputation."
 }
 
-func (c *Cache) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Cache) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.tree.Complete(ctx, r)
 }
 

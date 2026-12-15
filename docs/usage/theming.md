@@ -23,24 +23,24 @@ silently, so a typo surfaces immediately.
 
 ## Scope
 
-Theming affects the **prompt only**: the cursor prefix, the input line and the
-completion dropdown (suggestions, descriptions and the scrollbar). Log output,
+Theming affects the **prompt only**: the cursor prefix, the
+completion dropdown (suggestions, descriptions and the scrollbar) and the label
+of the history search. What you type keeps the terminal's own color. Log output,
 tables, trees, the startup banner and pre-flight checks are unchanged.
 
-The dropdown is the part worth setting: go-prompt's stock colors are white on
+The dropdown is the part worth setting: the default colors are white on
 cyan with black-on-turquoise descriptions, which is hard to read on a light
 background. `theme: latte` is the fix.
 
 ## Fidelity
 
-The prompt is built on a fork of `c-bata/go-prompt`, whose color type carries
-only the 16 ANSI slots — it has no 256-color or truecolor path, so it cannot
-render Catppuccin hex values. Colors are therefore mapped to the nearest ANSI
-slot.
+The prompt renders the exact Catppuccin values. A terminal with 256 colors gets
+the nearest ones.
 
-In practice this usually still looks right: if you run a Catppuccin *terminal*
-theme, slots 0–15 already hold Catppuccin values. When the terminal reports no
-color support at all, the theme yields the terminal's defaults.
+On a terminal with only 16 colors, each role has a hand-picked ANSI slot. If you
+run a Catppuccin *terminal* theme, those slots already hold Catppuccin values.
+When the terminal reports no color support at all, or with `NO_COLOR=1`, the
+theme yields the terminal's defaults.
 
 ## For plugin authors
 
@@ -57,9 +57,6 @@ prompt.New(p.l,
 An existing shell that predates this option keeps its current colors until
 `prompt.WithTheme(cfg.Theme)` is added to its own `plugin.go`.
 
-Options passed via `prompt.WithPromptOptions(...)` are applied after the theme,
-so they still win.
-
 The palette is also readable directly, keyed by semantic role rather than color
 name:
 
@@ -68,8 +65,8 @@ import "github.com/foomo/posh/pkg/theme"
 
 t, err := theme.Resolve("latte")   // nil when the string is empty
 if t != nil {
-    hex := t.Hex(theme.RoleWarning)      // "#df8e1d"
-    col := t.Prompt(theme.RoleWarning)   // nearest go-prompt color
+    hex := t.Hex(theme.RoleWarning)     // "#df8e1d"
+    col := t.Color(theme.RoleWarning)   // what the terminal can render, for lipgloss
 }
 ```
 

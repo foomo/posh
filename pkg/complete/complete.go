@@ -9,7 +9,7 @@ import (
 
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 )
 
@@ -27,11 +27,11 @@ func Suggest(ctx context.Context, l log.Logger, cmds command.Commands, args []st
 		return nil
 	}
 
-	var suggests []goprompt.Suggest
+	var suggests []suggest.Suggest
 
 	if r.IsModeDefault() && r.Args().LenIs(0) {
 		for _, inst := range cmds.List() {
-			suggests = append(suggests, goprompt.Suggest{Text: inst.Name(), Description: inst.Description()})
+			suggests = append(suggests, suggest.Suggest{Text: inst.Name(), Description: inst.Description()})
 		}
 	} else if cmd := cmds.Get(r.Cmd()); cmd != nil {
 		switch r.Mode() {
