@@ -19,7 +19,6 @@ require (
 	github.com/foomo/ownbrew v0.3.0
 	github.com/go-git/go-git/v6 v6.0.0-beta.2
 	github.com/gofrs/flock v0.13.2
-	github.com/gookit/color v1.6.3
 	github.com/invopop/jsonschema v0.14.0
 	github.com/joho/godotenv v1.5.1
 	github.com/kubescape/go-git-url v0.0.35
@@ -71,6 +70,7 @@ require (
 	github.com/goccy/go-perl v0.4.0 // indirect
 	github.com/goccy/perlwasm2go v0.3.2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
+	github.com/gookit/color v1.6.3 // indirect
 	github.com/huandu/xstrings v1.5.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
 	github.com/kevinburke/ssh_config v1.6.0 // indirect

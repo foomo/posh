@@ -8,11 +8,11 @@ import (
 
 // The 16-color mapping is hand-written rather than computed.
 //
-// gookit's RGBColor.Basic() picks the nearest basic color by RGB distance,
-// which for Catppuccin's low-saturation palette collapses almost every Mocha
-// role onto white — nine roles rendered identically, and no visible difference
-// between the dark and light flavors. A terminal with only these 16 slots is
-// precisely where the distinctions matter most, so they are chosen by hand.
+// Converting to the nearest basic color maps several roles of Catppuccin's
+// low-saturation palette to the same slot: Mocha's text and primary both end up
+// bright blue, and its muted text blue on gray. A terminal with only these 16
+// slots is precisely where the distinctions matter most, so they are chosen by
+// hand.
 //
 // Slots are picked to match Catppuccin's own published ANSI mapping
 // (the `ansiColors` block of catppuccin/palette), so that on a terminal

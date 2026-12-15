@@ -1,6 +1,3 @@
-// Tests in this package mutate gookit's detected color level, so they save and
-// restore it in t.Cleanup and must not call t.Parallel — a leaked mutation
-// surfaces as a confusing failure in an unrelated package.
 package theme_test
 
 import (
@@ -10,34 +7,19 @@ import (
 
 	"charm.land/lipgloss/v2"
 	"github.com/foomo/posh/pkg/theme"
-	gcolor "github.com/gookit/color"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 var hexRe = regexp.MustCompile(`^#[0-9a-f]{6}$`)
 
-// forceLevel pins gookit's color level for the duration of a test.
-func forceLevel(t *testing.T, level gcolor.Level) {
-	t.Helper()
-
-	prevLevel, prevEnable := gcolor.TermColorLevel(), gcolor.Enable
-	gcolor.Enable = true
-
-	gcolor.ForceSetColorLevel(level)
-
-	t.Cleanup(func() {
-		gcolor.ForceSetColorLevel(prevLevel)
-
-		gcolor.Enable = prevEnable
-	})
-}
-
 func TestPalettesAreComplete(t *testing.T) {
-	forceLevel(t, gcolor.Level256)
+	t.Parallel()
 
 	for _, flavor := range theme.Flavors() {
 		t.Run(flavor.String(), func(t *testing.T) {
+			t.Parallel()
+
 			subject, err := theme.New(theme.WithFlavor(flavor))
 			require.NoError(t, err)
 
@@ -52,10 +34,12 @@ func TestPalettesAreComplete(t *testing.T) {
 // TestANSIColorsAreComplete covers the 16-color tier: a missing entry would
 // silently fall back to the terminal default.
 func TestANSIColorsAreComplete(t *testing.T) {
-	forceLevel(t, gcolor.Level256)
+	t.Parallel()
 
 	for _, flavor := range theme.Flavors() {
 		t.Run(flavor.String(), func(t *testing.T) {
+			t.Parallel()
+
 			subject, err := theme.New(theme.WithFlavor(flavor), theme.WithCapability(theme.Capability16))
 			require.NoError(t, err)
 
@@ -77,7 +61,7 @@ func TestANSIColorsAreComplete(t *testing.T) {
 // used bright slots throughout for the dark flavors and was one shade off on
 // six of the nine roles.
 func TestANSIColorsMatchCatppuccin(t *testing.T) {
-	forceLevel(t, gcolor.Level256)
+	t.Parallel()
 
 	// The roles whose Catppuccin color IS the normal ANSI slot for that hue,
 	// so the expectation is exact rather than nearest-neighbour.
@@ -89,6 +73,8 @@ func TestANSIColorsMatchCatppuccin(t *testing.T) {
 
 	for _, flavor := range theme.Flavors() {
 		t.Run(flavor.String(), func(t *testing.T) {
+			t.Parallel()
+
 			subject, err := theme.New(theme.WithFlavor(flavor), theme.WithCapability(theme.Capability16))
 			require.NoError(t, err)
 
@@ -104,10 +90,12 @@ func TestANSIColorsMatchCatppuccin(t *testing.T) {
 // Surface background must use a different ANSI slot, or it renders invisible.
 // An earlier version drew Muted text on a Muted background.
 func TestSurfaceContrast(t *testing.T) {
-	forceLevel(t, gcolor.Level256)
+	t.Parallel()
 
 	for _, flavor := range theme.Flavors() {
 		t.Run(flavor.String(), func(t *testing.T) {
+			t.Parallel()
+
 			subject, err := theme.New(theme.WithFlavor(flavor), theme.WithCapability(theme.Capability16))
 			require.NoError(t, err)
 
@@ -122,7 +110,7 @@ func TestSurfaceContrast(t *testing.T) {
 // TestFlavorsDiffer pins the user-visible promise: a light flavor must not
 // render like a dark one.
 func TestFlavorsDiffer(t *testing.T) {
-	forceLevel(t, gcolor.Level256)
+	t.Parallel()
 
 	mocha, err := theme.New(theme.WithFlavor(theme.FlavorMocha), theme.WithCapability(theme.CapabilityTrueColor))
 	require.NoError(t, err)
@@ -141,7 +129,7 @@ func TestFlavorsDiffer(t *testing.T) {
 }
 
 func TestNoColorYieldsDefaults(t *testing.T) {
-	forceLevel(t, gcolor.Level256)
+	t.Parallel()
 
 	subject, err := theme.New(theme.WithFlavor(theme.FlavorMocha), theme.WithCapability(theme.CapabilityNone))
 	require.NoError(t, err)
@@ -152,6 +140,8 @@ func TestNoColorYieldsDefaults(t *testing.T) {
 }
 
 func TestParseFlavor(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name    string
 		input   string
@@ -168,6 +158,8 @@ func TestParseFlavor(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
 			got, err := theme.ParseFlavor(tt.input)
 			if tt.wantErr {
 				require.Error(t, err)
@@ -184,7 +176,7 @@ func TestParseFlavor(t *testing.T) {
 // TestResolveUnconfigured is the whole opt-in contract: no flavor means no
 // theme, which callers use to keep their previous colors untouched.
 func TestResolveUnconfigured(t *testing.T) {
-	forceLevel(t, gcolor.Level256)
+	t.Parallel()
 
 	subject, err := theme.Resolve("")
 	require.NoError(t, err)
@@ -192,7 +184,7 @@ func TestResolveUnconfigured(t *testing.T) {
 }
 
 func TestResolveConfigured(t *testing.T) {
-	forceLevel(t, gcolor.Level256)
+	t.Parallel()
 
 	subject, err := theme.Resolve("latte")
 	require.NoError(t, err)
@@ -203,7 +195,7 @@ func TestResolveConfigured(t *testing.T) {
 // TestResolveRejectsUnknown covers a typo in something the user wrote: it must
 // surface rather than silently render a different theme.
 func TestResolveRejectsUnknown(t *testing.T) {
-	forceLevel(t, gcolor.Level256)
+	t.Parallel()
 
 	_, err := theme.Resolve("nord")
 	require.Error(t, err)

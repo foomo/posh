@@ -1,7 +1,9 @@
 package theme
 
 import (
-	"github.com/gookit/color"
+	"os"
+
+	"github.com/charmbracelet/colorprofile"
 )
 
 // Capability is how much color the terminal can render.
@@ -14,23 +16,19 @@ const (
 	CapabilityTrueColor
 )
 
-// DetectCapability reports what the current terminal supports.
-//
-// This exists because gookit does not degrade on its own: gookit's
-// RenderCode only checks whether color is enabled at all, and otherwise emits
-// whatever escape it was handed. A truecolor sequence therefore reaches a
-// 256-color terminal verbatim and renders as garbage. Every color this package
-// emits is chosen against this value instead.
+// DetectCapability reports what the current terminal supports. It detects it as
+// Bubble Tea does for the prompt, so that the colors chosen here are the ones
+// the prompt renders.
 func DetectCapability() Capability {
-	switch {
-	case !color.SupportColor():
-		return CapabilityNone
-	case color.SupportTrueColor():
+	switch colorprofile.Detect(os.Stdout, os.Environ()) {
+	case colorprofile.TrueColor:
 		return CapabilityTrueColor
-	case color.Support256Color():
+	case colorprofile.ANSI256:
 		return Capability256
-	default:
+	case colorprofile.ANSI:
 		return Capability16
+	default:
+		return CapabilityNone
 	}
 }
 
