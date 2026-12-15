@@ -20,3 +20,13 @@ func ActivateHistorySearch(p *Prompt, buf *prompt.Buffer) {
 func InsertHistorySearchText(p *Prompt, buf *prompt.Buffer, v string) {
 	p.insertHistorySearchText(v)(buf)
 }
+
+// LivePrefix and ExecuteLine expose the prefix callback and the executor
+// go-prompt is given.
+func LivePrefix(p *Prompt) (string, bool) {
+	return p.livePrefix()
+}
+
+func ExecuteLine(p *Prompt, input string) {
+	p.executeLine(input)
+}
