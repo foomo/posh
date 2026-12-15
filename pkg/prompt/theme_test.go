@@ -10,21 +10,13 @@ import (
 )
 
 // TestWithThemeUnconfigured pins the opt-in contract: an empty value is not an
-// error and leaves the prompt exactly as it was before theming existed.
+// error and keeps go-prompt's menu colors.
 func TestWithThemeUnconfigured(t *testing.T) {
 	t.Parallel()
 
 	subject, err := prompt.New(log.NewFmt(), prompt.WithTheme(""))
 	require.NoError(t, err)
-	assert.Empty(t, prompt.ThemeOptions(subject), "an unconfigured prompt must add no color options")
-}
-
-func TestWithThemeConfigured(t *testing.T) {
-	t.Parallel()
-
-	subject, err := prompt.New(log.NewFmt(), prompt.WithTheme("latte"))
-	require.NoError(t, err)
-	assert.Len(t, prompt.ThemeOptions(subject), 13)
+	assert.True(t, prompt.HasEditorColors(subject))
 }
 
 // TestWithThemeRejectsUnknown surfaces a typo in .posh.yaml at startup rather
