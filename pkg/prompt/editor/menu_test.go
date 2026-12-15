@@ -6,6 +6,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/foomo/posh/pkg/prompt/editor"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func items(n int) []editor.Suggest {
@@ -17,12 +18,13 @@ func items(n int) []editor.Suggest {
 	return out
 }
 
-// TestMenuRender pins go-prompt's menu: at most maxRows rows, fitted to the
+// TestMenu_Render pins go-prompt's menu: at most maxRows rows, fitted to the
 // window.
-func TestMenuRender(t *testing.T) {
+func TestMenu_Render(t *testing.T) {
 	t.Parallel()
 
-	m := editor.NewMenu(6, editor.DefaultStyles().Menu)
+	m, err := editor.NewMenu(editor.MenuWithMaxRows(6))
+	require.NoError(t, err)
 	m.SetItems(items(10))
 
 	assert.Len(t, m.Render(0, 80, 24), 6)
@@ -34,11 +36,12 @@ func TestMenuRender(t *testing.T) {
 	}
 }
 
-// TestMenuSelection pins the cycle through the suggestions and none.
-func TestMenuSelection(t *testing.T) {
+// TestMenu_Selection pins the cycle through the suggestions and none.
+func TestMenu_Selection(t *testing.T) {
 	t.Parallel()
 
-	m := editor.NewMenu(2, editor.MenuStyles{})
+	m, err := editor.NewMenu(editor.MenuWithMaxRows(2))
+	require.NoError(t, err)
 	m.SetItems([]editor.Suggest{{Text: "a"}, {Text: "b"}, {Text: "c"}})
 
 	selected := func() string {
@@ -58,4 +61,11 @@ func TestMenuSelection(t *testing.T) {
 
 	m.SetItems([]editor.Suggest{{Text: "x"}})
 	assert.Empty(t, selected(), "new suggestions clear the selection")
+}
+
+func TestMenu_InvalidMaxRows(t *testing.T) {
+	t.Parallel()
+
+	_, err := editor.NewMenu(editor.MenuWithMaxRows(0))
+	require.Error(t, err)
 }

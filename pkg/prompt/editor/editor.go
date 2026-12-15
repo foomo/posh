@@ -21,26 +21,7 @@ import (
 
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-)
-
-// Result is how the editor finished.
-type Result int
-
-const (
-	// Pending is an editor still reading.
-	Pending Result = iota
-	// Accepted is a line entered with Enter.
-	Accepted
-	// Interrupted is a line discarded with Ctrl+C.
-	Interrupted
-	// Exited is Ctrl+D on an empty line.
-	Exited
-	// Cleared is Ctrl+L: the caller clears the screen, then calls Resume
-	// and runs the editor again. In inline mode Bubble Tea can clear only
-	// its own frame.
-	Cleared
 )
 
 // SearchLabel is shown before the query while searching the history.
@@ -50,96 +31,153 @@ type (
 	// Editor reads one line. Run it with tea.NewProgram, then read Result
 	// and Line.
 	Editor struct {
-		input   textinput.Model
-		menu    Menu
-		history *History
-		words   Source
-		search  Source
-		prefix  string
-		title   string
-		styles  Styles
-
+		input    textinput.Model
+		menu     *Menu
+		maxRows  int
+		history  *History
+		complete Source
+		search   Source
+		prefix   string
+		title    string
+		styles   Styles
+		result   Result
+		width    int
+		height   int
+		// searching - Ctrl+R mode, the line is the query
 		searching bool
-		// beforeSearch is the line Ctrl+R was pressed on, back on Esc.
+		// beforeSearch - the line Ctrl+R was pressed on, restored on Esc
 		beforeSearch string
-		// suggestedFor is the mode, line and cursor the menu is for.
+		// suggestedFor - the mode, line and cursor the menu was filled for
 		suggestedFor string
-
-		width, height int
-		result        Result
 	}
-	Options struct {
-		// Prefix is the prompt before the line, styled.
-		Prefix string
-		// Title is set as the terminal window title.
-		Title string
-		// History is stepped through with Up and Down. Optional.
-		History *History
-		// Complete fills the menu while typing.
-		Complete Source
-		// Search fills the menu while searching the history with Ctrl+R.
-		// Nil leaves Ctrl+R unbound.
-		Search Source
-		// MaxRows is the height of the menu, 6 if not set.
-		MaxRows int
-		Styles  Styles
-	}
-	// Styles color the editor.
-	Styles struct {
-		Menu        MenuStyles
-		SearchLabel lipgloss.Style
-	}
+	Option func(*Editor) error
 )
 
+// ------------------------------------------------------------------------------------------------
+// ~ Options
+// ------------------------------------------------------------------------------------------------
+
+// WithPrefix sets the prompt before the line, styled.
+func WithPrefix(v string) Option {
+	return func(o *Editor) error {
+		o.prefix = v
+		return nil
+	}
+}
+
+// WithTitle sets the terminal window title.
+func WithTitle(v string) Option {
+	return func(o *Editor) error {
+		o.title = v
+		return nil
+	}
+}
+
+// WithHistory sets the history stepped through with Up and Down. Share one
+// across editors: an entered line is added to it.
+func WithHistory(v *History) Option {
+	return func(o *Editor) error {
+		o.history = v
+		return nil
+	}
+}
+
+// WithComplete sets the source filling the menu while typing.
+func WithComplete(v Source) Option {
+	return func(o *Editor) error {
+		o.complete = v
+		return nil
+	}
+}
+
+// WithSearch sets the source filling the menu while searching the history.
+// Without it Ctrl+R is unbound.
+func WithSearch(v Source) Option {
+	return func(o *Editor) error {
+		o.search = v
+		return nil
+	}
+}
+
+// WithMaxRows sets the height of the menu.
+func WithMaxRows(v int) Option {
+	return func(o *Editor) error {
+		o.maxRows = v
+		return nil
+	}
+}
+
+func WithStyles(v Styles) Option {
+	return func(o *Editor) error {
+		o.styles = v
+		return nil
+	}
+}
+
+// ------------------------------------------------------------------------------------------------
+// ~ Constructor
+// ------------------------------------------------------------------------------------------------
+
 // New returns an editor reading an empty line.
-func New(o Options) *Editor {
-	if o.MaxRows <= 0 {
-		o.MaxRows = 6
+func New(opts ...Option) (*Editor, error) {
+	inst := &Editor{
+		maxRows:  6,
+		history:  NewHistory(nil),
+		complete: Words{Complete: nil, Separators: " "},
+		styles:   DefaultStyles(),
+		width:    80,
 	}
 
-	if o.History == nil {
-		o.History = NewHistory(nil)
+	for _, opt := range opts {
+		if opt != nil {
+			if err := opt(inst); err != nil {
+				return nil, err
+			}
+		}
 	}
 
-	o.History.Rewind()
-
-	input := textinput.New()
-	input.Prompt = ""
-	input.Focus()
-
-	e := &Editor{
-		input:   input,
-		menu:    NewMenu(o.MaxRows, o.Styles.Menu),
-		history: o.History,
-		words:   o.Complete,
-		search:  o.Search,
-		prefix:  o.Prefix,
-		title:   o.Title,
-		styles:  o.Styles,
-		width:   80,
+	if value, err := NewMenu(MenuWithMaxRows(inst.maxRows), MenuWithStyles(inst.styles.Menu)); err != nil {
+		return nil, err
+	} else {
+		inst.menu = value
 	}
-	e.refresh()
 
-	return e
+	inst.input = textinput.New()
+	inst.input.Prompt = ""
+	inst.input.Focus()
+
+	inst.history.Rewind()
+	inst.refresh()
+
+	return inst, nil
 }
 
-// DefaultStyles returns go-prompt's colors.
-func DefaultStyles() Styles {
-	white, black := lipgloss.Color("15"), lipgloss.Color("0")
-	cyan, turquoise := lipgloss.Color("6"), lipgloss.Color("14")
+// ------------------------------------------------------------------------------------------------
+// ~ Getter
+// ------------------------------------------------------------------------------------------------
 
-	return Styles{
-		Menu: MenuStyles{
-			Text:                lipgloss.NewStyle().Foreground(white).Background(cyan),
-			SelectedText:        lipgloss.NewStyle().Foreground(black).Background(turquoise).Bold(true),
-			Description:         lipgloss.NewStyle().Foreground(black).Background(turquoise),
-			SelectedDescription: lipgloss.NewStyle().Foreground(white).Background(cyan),
-			Thumb:               lipgloss.NewStyle().Background(lipgloss.Color("8")),
-			Track:               lipgloss.NewStyle().Background(cyan),
-		},
-		SearchLabel: lipgloss.NewStyle().Foreground(lipgloss.Color("8")),
-	}
+// Line returns the line in the editor.
+func (e *Editor) Line() string {
+	return e.input.Value()
 }
+
+// Result returns how the editor finished, Pending while it reads.
+func (e *Editor) Result() Result {
+	return e.result
+}
+
+// Searching reports whether the editor searches the history.
+func (e *Editor) Searching() bool {
+	return e.searching
+}
+
+func (e *Editor) Menu() *Menu {
+	return e.menu
+}
+
+// ------------------------------------------------------------------------------------------------
+// ~ Public methods
+// ------------------------------------------------------------------------------------------------
 
 func (e *Editor) Init() tea.Cmd {
 	return nil
@@ -197,7 +235,7 @@ func (e *Editor) View() tea.View {
 	value, pos := e.value()
 	menuX := head + ansi.StringWidth(string(value[:e.source().Anchor(value, pos)]))
 
-	rows := e.menu.maxRows
+	rows := e.maxRows
 	if e.height > 0 {
 		rows = e.height - len(lines)
 	}
@@ -210,29 +248,9 @@ func (e *Editor) View() tea.View {
 	return view
 }
 
-// Line returns the line in the editor.
-func (e *Editor) Line() string {
-	return e.input.Value()
-}
-
-// Result returns how the editor finished, Pending while it reads.
-func (e *Editor) Result() Result {
-	return e.result
-}
-
 // Resume lets a Cleared editor be run again, keeping its line.
 func (e *Editor) Resume() {
 	e.result = Pending
-}
-
-// Searching reports whether the editor searches the history.
-func (e *Editor) Searching() bool {
-	return e.searching
-}
-
-// Menu returns the menu, for inspection.
-func (e *Editor) Menu() *Menu {
-	return &e.menu
 }
 
 // Preview returns the line as shown, with the selection in place, and the
@@ -241,6 +259,10 @@ func (e *Editor) Preview() (string, int) {
 	line, cursor := e.preview()
 	return string(line), cursor
 }
+
+// ------------------------------------------------------------------------------------------------
+// ~ Private methods
+// ------------------------------------------------------------------------------------------------
 
 func (e *Editor) key(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	_, selected := e.menu.Selected()
@@ -348,7 +370,7 @@ func (e *Editor) source() Source {
 		return e.search
 	}
 
-	return e.words
+	return e.complete
 }
 
 func (e *Editor) value() ([]rune, int) {

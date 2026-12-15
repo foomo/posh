@@ -3,8 +3,8 @@ package editor
 import (
 	"strings"
 
-	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/pkg/errors"
 )
 
 type (
@@ -18,36 +18,63 @@ type (
 		selected int
 		scroll   int
 	}
-	// MenuStyles color the menu's columns and scrollbar.
-	MenuStyles struct {
-		Text                lipgloss.Style
-		SelectedText        lipgloss.Style
-		Description         lipgloss.Style
-		SelectedDescription lipgloss.Style
-		Thumb               lipgloss.Style
-		Track               lipgloss.Style
-	}
+	MenuOption func(*Menu) error
 )
 
-// NewMenu returns an empty menu showing at most maxRows suggestions.
-func NewMenu(maxRows int, styles MenuStyles) Menu {
-	return Menu{maxRows: maxRows, styles: styles, selected: -1}
+// ------------------------------------------------------------------------------------------------
+// ~ Options
+// ------------------------------------------------------------------------------------------------
+
+// MenuWithMaxRows sets the most suggestions shown at once.
+func MenuWithMaxRows(v int) MenuOption {
+	return func(o *Menu) error {
+		if v < 1 {
+			return errors.Errorf("invalid menu max rows %d", v)
+		}
+
+		o.maxRows = v
+
+		return nil
+	}
 }
 
-// SetItems replaces the suggestions and clears the selection.
-func (m *Menu) SetItems(items []Suggest) {
-	m.items = items
-	m.Reset()
+func MenuWithStyles(v MenuStyles) MenuOption {
+	return func(o *Menu) error {
+		o.styles = v
+		return nil
+	}
 }
+
+// ------------------------------------------------------------------------------------------------
+// ~ Constructor
+// ------------------------------------------------------------------------------------------------
+
+// NewMenu returns an empty menu.
+func NewMenu(opts ...MenuOption) (*Menu, error) {
+	inst := &Menu{
+		maxRows:  6,
+		styles:   DefaultStyles().Menu,
+		selected: -1,
+	}
+
+	for _, opt := range opts {
+		if opt != nil {
+			if err := opt(inst); err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	return inst, nil
+}
+
+// ------------------------------------------------------------------------------------------------
+// ~ Getter
+// ------------------------------------------------------------------------------------------------
 
 // Items returns the suggestions.
 func (m *Menu) Items() []Suggest {
 	return m.items
-}
-
-// Reset clears the selection.
-func (m *Menu) Reset() {
-	m.selected, m.scroll = -1, 0
 }
 
 // Selected returns the selected suggestion.
@@ -57,6 +84,21 @@ func (m *Menu) Selected() (Suggest, bool) {
 	}
 
 	return m.items[m.selected], true
+}
+
+// ------------------------------------------------------------------------------------------------
+// ~ Public methods
+// ------------------------------------------------------------------------------------------------
+
+// SetItems replaces the suggestions and clears the selection.
+func (m *Menu) SetItems(items []Suggest) {
+	m.items = items
+	m.Reset()
+}
+
+// Reset clears the selection.
+func (m *Menu) Reset() {
+	m.selected, m.scroll = -1, 0
 }
 
 // Next selects the next suggestion, the first if none is selected.
@@ -151,6 +193,10 @@ func (m *Menu) Render(x, width, maxRows int) []string {
 
 	return out
 }
+
+// ------------------------------------------------------------------------------------------------
+// ~ Private methods
+// ------------------------------------------------------------------------------------------------
 
 func (m *Menu) rows() int {
 	return min(m.maxRows, len(m.items))

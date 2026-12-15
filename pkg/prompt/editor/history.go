@@ -8,10 +8,18 @@ type History struct {
 	draft string
 }
 
+// ------------------------------------------------------------------------------------------------
+// ~ Constructor
+// ------------------------------------------------------------------------------------------------
+
 // NewHistory returns a history of lines, oldest first.
 func NewHistory(lines []string) *History {
 	return &History{lines: lines, pos: len(lines)}
 }
+
+// ------------------------------------------------------------------------------------------------
+// ~ Public methods
+// ------------------------------------------------------------------------------------------------
 
 // Add appends line unless it repeats the newest one, and returns to the end.
 func (h *History) Add(line string) {

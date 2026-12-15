@@ -263,35 +263,38 @@ func (s *Prompt) Run() error {
 	}
 
 	for {
-		ed := editor.New(editor.Options{
-			Prefix:   s.livePrefix(),
-			Title:    s.title,
-			History:  history,
-			Complete: editor.Words{Complete: s.complete, Separators: wordSeparators},
-			Search:   search,
-			Styles:   styles,
-		})
+		inst, err := editor.New(
+			editor.WithPrefix(s.livePrefix()),
+			editor.WithTitle(s.title),
+			editor.WithHistory(history),
+			editor.WithComplete(editor.Words{Complete: s.complete, Separators: wordSeparators}),
+			editor.WithSearch(search),
+			editor.WithStyles(styles),
+		)
+		if err != nil {
+			return err
+		}
 
 		for {
-			if _, err := tea.NewProgram(ed, tea.WithContext(s.ctx)).Run(); err != nil {
+			if _, err := tea.NewProgram(inst, tea.WithContext(s.ctx)).Run(); err != nil {
 				return err
 			}
 
-			if ed.Result() != editor.Cleared {
+			if inst.Result() != editor.Cleared {
 				break
 			}
 
 			// Ctrl+L: clear the screen and edit the same line on.
 			fmt.Fprint(os.Stdout, ansi.CursorHomePosition+ansi.EraseEntireScreen)
-			ed.Resume()
+			inst.Resume()
 		}
 
-		if ed.Result() == editor.Exited {
+		if inst.Result() == editor.Exited {
 			break
 		}
 
-		line := strings.TrimSpace(ed.Line())
-		if ed.Result() != editor.Accepted || line == "" {
+		line := strings.TrimSpace(inst.Line())
+		if inst.Result() != editor.Accepted || line == "" {
 			continue
 		}
 

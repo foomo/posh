@@ -9,6 +9,7 @@ import (
 	"github.com/foomo/posh/pkg/prompt/editor"
 	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 var commands = []editor.Suggest{
@@ -42,14 +43,24 @@ var lines = editor.Lines{Search: func(query string) []editor.Suggest {
 	return out
 }}
 
-func newEditor(history []string, search editor.Source) *editor.Editor {
-	return editor.New(editor.Options{
-		Prefix:   "› ",
-		History:  editor.NewHistory(history),
-		Complete: words,
-		Search:   search,
-		Styles:   editor.DefaultStyles(),
-	})
+func newEditor(t *testing.T, history []string, search editor.Source) *editor.Editor {
+	t.Helper()
+
+	return newEditorWith(t,
+		editor.WithPrefix("› "),
+		editor.WithHistory(editor.NewHistory(history)),
+		editor.WithComplete(words),
+		editor.WithSearch(search),
+	)
+}
+
+func newEditorWith(t *testing.T, opts ...editor.Option) *editor.Editor {
+	t.Helper()
+
+	inst, err := editor.New(opts...)
+	require.NoError(t, err)
+
+	return inst
 }
 
 // press feeds the named keys, or types the text of anything else.
@@ -88,8 +99,8 @@ func shown(e *editor.Editor) string {
 	return string(r[:cursor]) + "|" + string(r[cursor:])
 }
 
-// TestEditorKeepsGoPromptFlow pins the completion keys as go-prompt had them.
-func TestEditorKeepsGoPromptFlow(t *testing.T) {
+// TestEditor_GoPromptFlow pins the completion keys as go-prompt had them.
+func TestEditor_GoPromptFlow(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -115,27 +126,27 @@ func TestEditorKeepsGoPromptFlow(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			assert.Equal(t, tt.shown, shown(press(newEditor(nil, nil), tt.keys...)))
+			assert.Equal(t, tt.shown, shown(press(newEditor(t, nil, nil), tt.keys...)))
 		})
 	}
 }
 
-func TestEditorEnterRunsSelection(t *testing.T) {
+func TestEditor_EnterRunsSelection(t *testing.T) {
 	t.Parallel()
 
-	e := press(newEditor(nil, nil), "k", "tab", "down", "enter")
+	e := press(newEditor(t, nil, nil), "k", "tab", "down", "enter")
 	assert.Equal(t, editor.Accepted, e.Result())
 	assert.Equal(t, "k6", e.Line())
 }
 
-// TestEditorHistory pins that Up and Down go through the history when nothing
+// TestEditor_History pins that Up and Down go through the history when nothing
 // is selected, that the line being typed comes back, and that an entered line
 // is added for the next editor sharing the history.
-func TestEditorHistory(t *testing.T) {
+func TestEditor_History(t *testing.T) {
 	t.Parallel()
 
 	history := editor.NewHistory([]string{"ls", "pwd"})
-	e := editor.New(editor.Options{History: history, Complete: words})
+	e := newEditorWith(t, editor.WithHistory(history), editor.WithComplete(words))
 
 	press(e, "draft")
 	assert.Equal(t, "pwd|", shown(press(e, "up")))
@@ -146,21 +157,21 @@ func TestEditorHistory(t *testing.T) {
 
 	press(e, "enter")
 
-	next := editor.New(editor.Options{History: history, Complete: words})
+	next := newEditorWith(t, editor.WithHistory(history), editor.WithComplete(words))
 	assert.Equal(t, "draft|", shown(press(next, "up")), "the entered line is the newest")
 	assert.Equal(t, "pwd|", shown(press(next, "up")))
 }
 
-// TestEditorHistorySearch pins Ctrl+R: the arrows move in the results, Enter
+// TestEditor_HistorySearch pins Ctrl+R: the arrows move in the results, Enter
 // runs the selection or the best match, and Esc or Backspace on an empty query
 // leave the search.
-func TestEditorHistorySearch(t *testing.T) {
+func TestEditor_HistorySearch(t *testing.T) {
 	t.Parallel()
 
 	t.Run("enter runs the best match", func(t *testing.T) {
 		t.Parallel()
 
-		e := press(newEditor(nil, lines), "ctrl+r", "git st")
+		e := press(newEditor(t, nil, lines), "ctrl+r", "git st")
 		assert.True(t, e.Searching())
 		assert.Equal(t, "git st|", shown(e), "the query is the line")
 
@@ -172,7 +183,7 @@ func TestEditorHistorySearch(t *testing.T) {
 	t.Run("down selects the first result, not a history line", func(t *testing.T) {
 		t.Parallel()
 
-		e := press(newEditor([]string{"pwd"}, lines), "ctrl+r", "git", "down")
+		e := press(newEditor(t, []string{"pwd"}, lines), "ctrl+r", "git", "down")
 		assert.Equal(t, "git status|", shown(e))
 		assert.Equal(t, "git stash|", shown(press(e, "down")))
 	})
@@ -180,7 +191,7 @@ func TestEditorHistorySearch(t *testing.T) {
 	t.Run("up selects the last result, not a history line", func(t *testing.T) {
 		t.Parallel()
 
-		e := press(newEditor([]string{"pwd"}, lines), "ctrl+r", "git", "up")
+		e := press(newEditor(t, []string{"pwd"}, lines), "ctrl+r", "git", "up")
 		assert.Equal(t, "git stash|", shown(e))
 		assert.Equal(t, "git stash", press(e, "enter").Line())
 	})
@@ -188,13 +199,13 @@ func TestEditorHistorySearch(t *testing.T) {
 	t.Run("enter runs the selected result", func(t *testing.T) {
 		t.Parallel()
 
-		assert.Equal(t, "git stash", press(newEditor(nil, lines), "ctrl+r", "git", "tab", "tab", "enter").Line())
+		assert.Equal(t, "git stash", press(newEditor(t, nil, lines), "ctrl+r", "git", "tab", "tab", "enter").Line())
 	})
 
 	t.Run("esc leaves with the selection", func(t *testing.T) {
 		t.Parallel()
 
-		e := press(newEditor(nil, lines), "ctrl+r", "git", "down", "esc")
+		e := press(newEditor(t, nil, lines), "ctrl+r", "git", "down", "esc")
 		assert.False(t, e.Searching())
 		assert.Equal(t, "git status|", shown(e))
 		assert.Equal(t, editor.Pending, e.Result())
@@ -203,7 +214,7 @@ func TestEditorHistorySearch(t *testing.T) {
 	t.Run("esc without a selection cancels", func(t *testing.T) {
 		t.Parallel()
 
-		e := press(newEditor(nil, lines), "draft", "ctrl+r", "backspace", "backspace", "backspace", "backspace", "backspace", "git", "esc")
+		e := press(newEditor(t, nil, lines), "draft", "ctrl+r", "backspace", "backspace", "backspace", "backspace", "backspace", "git", "esc")
 		assert.False(t, e.Searching())
 		assert.Equal(t, "draft|", shown(e), "the line from before the search is back")
 	})
@@ -211,14 +222,14 @@ func TestEditorHistorySearch(t *testing.T) {
 	t.Run("backspace on an empty query leaves", func(t *testing.T) {
 		t.Parallel()
 
-		e := press(newEditor(nil, lines), "ctrl+r", "backspace")
+		e := press(newEditor(t, nil, lines), "ctrl+r", "backspace")
 		assert.False(t, e.Searching())
 	})
 
 	t.Run("the query is labelled, not marked with #", func(t *testing.T) {
 		t.Parallel()
 
-		e := press(newEditor(nil, lines), "ctrl+r", "git")
+		e := press(newEditor(t, nil, lines), "ctrl+r", "git")
 		first, _, _ := strings.Cut(ansi.Strip(e.View().Content), "\n")
 		assert.Equal(t, "› "+editor.SearchLabel+"git", first)
 	})
@@ -226,31 +237,31 @@ func TestEditorHistorySearch(t *testing.T) {
 	t.Run("without a search source ctrl+r does nothing", func(t *testing.T) {
 		t.Parallel()
 
-		e := press(newEditor(nil, nil), "ctrl+r")
+		e := press(newEditor(t, nil, nil), "ctrl+r")
 		assert.False(t, e.Searching())
 		assert.Equal(t, "|", shown(e))
 	})
 }
 
-func TestEditorControlKeys(t *testing.T) {
+func TestEditor_ControlKeys(t *testing.T) {
 	t.Parallel()
 
-	assert.Equal(t, editor.Exited, press(newEditor(nil, nil), "ctrl+d").Result())
-	assert.Equal(t, editor.Pending, press(newEditor(nil, nil), "x", "ctrl+d").Result(), "ctrl+d exits only on an empty line")
-	assert.Equal(t, editor.Interrupted, press(newEditor(nil, nil), "x", "ctrl+c").Result())
+	assert.Equal(t, editor.Exited, press(newEditor(t, nil, nil), "ctrl+d").Result())
+	assert.Equal(t, editor.Pending, press(newEditor(t, nil, nil), "x", "ctrl+d").Result(), "ctrl+d exits only on an empty line")
+	assert.Equal(t, editor.Interrupted, press(newEditor(t, nil, nil), "x", "ctrl+c").Result())
 
-	e := press(newEditor(nil, nil), "x", "ctrl+l")
+	e := press(newEditor(t, nil, nil), "x", "ctrl+l")
 	assert.Equal(t, editor.Cleared, e.Result())
 
 	e.Resume()
 	assert.Equal(t, "xy|", shown(press(e, "y")), "a cleared editor keeps its line")
 }
 
-// TestEditorFinalFrame pins the trailing empty row: Bubble Tea erases the last
+// TestEditor_FinalFrame pins the trailing empty row: Bubble Tea erases the last
 // row when it exits, and the entered line must stay in the scrollback.
-func TestEditorFinalFrame(t *testing.T) {
+func TestEditor_FinalFrame(t *testing.T) {
 	t.Parallel()
 
-	e := press(newEditor(nil, nil), "k", "enter")
+	e := press(newEditor(t, nil, nil), "k", "enter")
 	assert.Equal(t, "› k\n", ansi.Strip(e.View().Content), "the menu is gone and the line stays")
 }
