@@ -65,6 +65,12 @@ type (
 		theme         *theme.Theme
 		// inputRegex - split cmd into args
 		promptOptions []prompt.Option
+		// gitPrefix caches the prefix built by livePrefix for one line.
+		gitPrefix struct {
+			value string
+			ok    bool
+			fresh bool
+		}
 	}
 	Option func(*Prompt) error
 )
@@ -250,48 +256,7 @@ func (s *Prompt) Run() error {
 	baseOptions := []prompt.Option{
 		prompt.OptionTitle(s.title),
 		prompt.OptionPrefix(s.prefix),
-		prompt.OptionLivePrefix(func() (string, bool) {
-			if s.prefixGit {
-				r, err := git.PlainOpenWithOptions(env.ProjectRoot(), &git.PlainOpenOptions{})
-				if err != nil {
-					s.l.Debug("failed to open git repository", "error", err)
-				}
-
-				ref, err := r.Head()
-				if err != nil {
-					s.l.Debug("failed to fetch HEAD", "error", err)
-				}
-
-				if ref == nil {
-					return s.prefix, false
-				}
-
-				name := ref.Name().Short()
-				if !ref.Name().IsBranch() {
-					name = ref.Hash().String()[:7]
-				}
-
-				var tags []string
-
-				if t, err := r.Tags(); err == nil {
-					_ = t.ForEach(func(reference *plumbing.Reference) error {
-						if ref.Hash() == reference.Hash() {
-							tags = append(tags, reference.Name().Short())
-						}
-
-						return nil
-					})
-				}
-
-				if len(tags) > 0 {
-					name += " ∘ " + strings.Join(tags, ", ")
-				}
-
-				return s.prefix[:len(s.prefix)-4] + "(" + name + ") › ", true
-			}
-
-			return "", false
-		}),
+		prompt.OptionLivePrefix(s.livePrefix),
 		prompt.OptionPrefixTextColor(prompt.Cyan),
 		prompt.OptionInputTextColor(prompt.DefaultColor),
 		prompt.OptionCompletionWordSeparator(completer.FilePathCompletionSeparator),
@@ -335,7 +300,7 @@ func (s *Prompt) Run() error {
 	baseOptions = append(baseOptions, s.themeOptions()...)
 
 	p := prompt.New(
-		s.execute,
+		s.executeLine,
 		s.complete,
 		append(baseOptions, s.promptOptions...)...,
 	)
@@ -408,6 +373,69 @@ func (s *Prompt) alias(input string, aliases map[string]string) string {
 	}
 
 	return input
+}
+
+// executeLine runs a line and has the next prompt read the git HEAD again,
+// which the command may have changed.
+func (s *Prompt) executeLine(input string) {
+	s.execute(input)
+	s.gitPrefix.fresh = false
+}
+
+// livePrefix returns the prefix with the git HEAD. go-prompt asks for it up to
+// three times per render, and reading the refs takes about 40ms in a repo with
+// a few hundred of them, so it is built once per line rather than on every key.
+func (s *Prompt) livePrefix() (string, bool) {
+	if !s.gitPrefix.fresh {
+		s.gitPrefix.value, s.gitPrefix.ok = s.buildGitPrefix()
+		s.gitPrefix.fresh = true
+	}
+
+	return s.gitPrefix.value, s.gitPrefix.ok
+}
+
+func (s *Prompt) buildGitPrefix() (string, bool) {
+	if !s.prefixGit {
+		return "", false
+	}
+
+	r, err := git.PlainOpenWithOptions(env.ProjectRoot(), &git.PlainOpenOptions{})
+	if err != nil {
+		s.l.Debug("failed to open git repository", "error", err)
+		return s.prefix, false
+	}
+
+	ref, err := r.Head()
+	if err != nil {
+		s.l.Debug("failed to fetch HEAD", "error", err)
+	}
+
+	if ref == nil {
+		return s.prefix, false
+	}
+
+	name := ref.Name().Short()
+	if !ref.Name().IsBranch() {
+		name = ref.Hash().String()[:7]
+	}
+
+	var tags []string
+
+	if t, err := r.Tags(); err == nil {
+		_ = t.ForEach(func(reference *plumbing.Reference) error {
+			if ref.Hash() == reference.Hash() {
+				tags = append(tags, reference.Name().Short())
+			}
+
+			return nil
+		})
+	}
+
+	if len(tags) > 0 {
+		name += " ∘ " + strings.Join(tags, ", ")
+	}
+
+	return s.prefix[:len(s.prefix)-4] + "(" + name + ") › ", true
 }
 
 func (s *Prompt) execute(input string) {
