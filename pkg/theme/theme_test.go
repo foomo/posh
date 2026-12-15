@@ -4,12 +4,13 @@
 package theme_test
 
 import (
+	"image/color"
 	"regexp"
 	"testing"
 
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"charm.land/lipgloss/v2"
 	"github.com/foomo/posh/pkg/theme"
-	"github.com/gookit/color"
+	gcolor "github.com/gookit/color"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -17,23 +18,23 @@ import (
 var hexRe = regexp.MustCompile(`^#[0-9a-f]{6}$`)
 
 // forceLevel pins gookit's color level for the duration of a test.
-func forceLevel(t *testing.T, level color.Level) {
+func forceLevel(t *testing.T, level gcolor.Level) {
 	t.Helper()
 
-	prevLevel, prevEnable := color.TermColorLevel(), color.Enable
-	color.Enable = true
+	prevLevel, prevEnable := gcolor.TermColorLevel(), gcolor.Enable
+	gcolor.Enable = true
 
-	color.ForceSetColorLevel(level)
+	gcolor.ForceSetColorLevel(level)
 
 	t.Cleanup(func() {
-		color.ForceSetColorLevel(prevLevel)
+		gcolor.ForceSetColorLevel(prevLevel)
 
-		color.Enable = prevEnable
+		gcolor.Enable = prevEnable
 	})
 }
 
 func TestPalettesAreComplete(t *testing.T) {
-	forceLevel(t, color.Level256)
+	forceLevel(t, gcolor.Level256)
 
 	for _, flavor := range theme.Flavors() {
 		t.Run(flavor.String(), func(t *testing.T) {
@@ -48,25 +49,25 @@ func TestPalettesAreComplete(t *testing.T) {
 	}
 }
 
-// TestPromptColorsAreComplete covers the tier the prompt actually renders: a
-// missing entry would silently fall back to the terminal default.
-func TestPromptColorsAreComplete(t *testing.T) {
-	forceLevel(t, color.Level256)
+// TestANSIColorsAreComplete covers the 16-color tier: a missing entry would
+// silently fall back to the terminal default.
+func TestANSIColorsAreComplete(t *testing.T) {
+	forceLevel(t, gcolor.Level256)
 
 	for _, flavor := range theme.Flavors() {
 		t.Run(flavor.String(), func(t *testing.T) {
-			subject, err := theme.New(theme.WithFlavor(flavor))
+			subject, err := theme.New(theme.WithFlavor(flavor), theme.WithCapability(theme.Capability16))
 			require.NoError(t, err)
 
 			for _, role := range theme.Roles() {
-				assert.NotEqual(t, goprompt.DefaultColor, subject.Prompt(role),
+				assert.NotEqual(t, lipgloss.NoColor{}, subject.Color(role),
 					"role %s falls back to the default color", role)
 			}
 		})
 	}
 }
 
-// TestPromptColorsMatchCatppuccinANSI pins the 16-color mapping to Catppuccin's
+// TestANSIColorsMatchCatppuccin pins the 16-color mapping to Catppuccin's
 // own published ANSI slots (the `ansiColors` block of catppuccin/palette).
 //
 // That mapping puts each palette's signature colors in the *normal* SGR slots
@@ -75,24 +76,24 @@ func TestPromptColorsAreComplete(t *testing.T) {
 // exactly the setup this tier exists to serve. An earlier version of the table
 // used bright slots throughout for the dark flavors and was one shade off on
 // six of the nine roles.
-func TestPromptColorsMatchCatppuccinANSI(t *testing.T) {
-	forceLevel(t, color.Level256)
+func TestANSIColorsMatchCatppuccin(t *testing.T) {
+	forceLevel(t, gcolor.Level256)
 
 	// The roles whose Catppuccin color IS the normal ANSI slot for that hue,
 	// so the expectation is exact rather than nearest-neighbour.
-	exact := map[theme.Role]goprompt.Color{
-		theme.RoleSuccess: goprompt.DarkGreen, // green
-		theme.RoleWarning: goprompt.Brown,     // yellow
-		theme.RoleError:   goprompt.DarkRed,   // red
+	exact := map[theme.Role]color.Color{
+		theme.RoleSuccess: lipgloss.Green,  // green
+		theme.RoleWarning: lipgloss.Yellow, // yellow
+		theme.RoleError:   lipgloss.Red,    // red
 	}
 
 	for _, flavor := range theme.Flavors() {
 		t.Run(flavor.String(), func(t *testing.T) {
-			subject, err := theme.New(theme.WithFlavor(flavor))
+			subject, err := theme.New(theme.WithFlavor(flavor), theme.WithCapability(theme.Capability16))
 			require.NoError(t, err)
 
 			for role, want := range exact {
-				assert.Equal(t, want, subject.Prompt(role),
+				assert.Equal(t, want, subject.Color(role),
 					"role %s must use the normal ANSI slot so a Catppuccin terminal renders the exact palette color", role)
 			}
 		})
@@ -103,16 +104,16 @@ func TestPromptColorsMatchCatppuccinANSI(t *testing.T) {
 // Surface background must use a different ANSI slot, or it renders invisible.
 // An earlier version drew Muted text on a Muted background.
 func TestSurfaceContrast(t *testing.T) {
-	forceLevel(t, color.Level256)
+	forceLevel(t, gcolor.Level256)
 
 	for _, flavor := range theme.Flavors() {
 		t.Run(flavor.String(), func(t *testing.T) {
-			subject, err := theme.New(theme.WithFlavor(flavor))
+			subject, err := theme.New(theme.WithFlavor(flavor), theme.WithCapability(theme.Capability16))
 			require.NoError(t, err)
 
-			surface := subject.Prompt(theme.RoleSurface)
+			surface := subject.Color(theme.RoleSurface)
 			for _, role := range []theme.Role{theme.RoleText, theme.RoleMuted} {
-				assert.NotEqual(t, surface, subject.Prompt(role), "role %s is invisible on surface", role)
+				assert.NotEqual(t, surface, subject.Color(role), "role %s is invisible on surface", role)
 			}
 		})
 	}
@@ -121,9 +122,9 @@ func TestSurfaceContrast(t *testing.T) {
 // TestFlavorsDiffer pins the user-visible promise: a light flavor must not
 // render like a dark one.
 func TestFlavorsDiffer(t *testing.T) {
-	forceLevel(t, color.Level256)
+	forceLevel(t, gcolor.Level256)
 
-	mocha, err := theme.New(theme.WithFlavor(theme.FlavorMocha))
+	mocha, err := theme.New(theme.WithFlavor(theme.FlavorMocha), theme.WithCapability(theme.CapabilityTrueColor))
 	require.NoError(t, err)
 
 	latte, err := theme.New(theme.WithFlavor(theme.FlavorLatte))
@@ -136,19 +137,17 @@ func TestFlavorsDiffer(t *testing.T) {
 		assert.NotEqual(t, mocha.Hex(role), latte.Hex(role), "role %s should differ between flavors", role)
 	}
 
-	// The text role in particular has to flip, or the input line is illegible
-	// on one of the two backgrounds.
-	assert.NotEqual(t, mocha.Prompt(theme.RoleText), latte.Prompt(theme.RoleText))
+	assert.Equal(t, lipgloss.Color(mocha.Hex(theme.RoleText)), mocha.Color(theme.RoleText))
 }
 
 func TestNoColorYieldsDefaults(t *testing.T) {
-	forceLevel(t, color.Level256)
+	forceLevel(t, gcolor.Level256)
 
 	subject, err := theme.New(theme.WithFlavor(theme.FlavorMocha), theme.WithCapability(theme.CapabilityNone))
 	require.NoError(t, err)
 
 	for _, role := range theme.Roles() {
-		assert.Equal(t, goprompt.DefaultColor, subject.Prompt(role))
+		assert.Equal(t, lipgloss.NoColor{}, subject.Color(role))
 	}
 }
 
@@ -185,7 +184,7 @@ func TestParseFlavor(t *testing.T) {
 // TestResolveUnconfigured is the whole opt-in contract: no flavor means no
 // theme, which callers use to keep their previous colors untouched.
 func TestResolveUnconfigured(t *testing.T) {
-	forceLevel(t, color.Level256)
+	forceLevel(t, gcolor.Level256)
 
 	subject, err := theme.Resolve("")
 	require.NoError(t, err)
@@ -193,7 +192,7 @@ func TestResolveUnconfigured(t *testing.T) {
 }
 
 func TestResolveConfigured(t *testing.T) {
-	forceLevel(t, color.Level256)
+	forceLevel(t, gcolor.Level256)
 
 	subject, err := theme.Resolve("latte")
 	require.NoError(t, err)
@@ -204,7 +203,7 @@ func TestResolveConfigured(t *testing.T) {
 // TestResolveRejectsUnknown covers a typo in something the user wrote: it must
 // surface rather than silently render a different theme.
 func TestResolveRejectsUnknown(t *testing.T) {
-	forceLevel(t, color.Level256)
+	forceLevel(t, gcolor.Level256)
 
 	_, err := theme.Resolve("nord")
 	require.Error(t, err)

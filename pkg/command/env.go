@@ -9,7 +9,7 @@ import (
 	"github.com/foomo/posh/pkg/agent"
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util/suggests"
 	"golang.org/x/term"
@@ -48,7 +48,7 @@ func NewEnv(l log.Logger) *Env {
 					{
 						Name:        "key",
 						Description: "Name of the environment variable",
-						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
+						Suggest: func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
 							return suggests.List(inst.envKeys())
 						},
 					},
@@ -126,7 +126,7 @@ func (c *Env) Skill(ctx context.Context, name string) string {
 		"credentials, and the output goes wherever the transcript goes."
 }
 
-func (c *Env) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Env) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.tree.Complete(ctx, r)
 }
 

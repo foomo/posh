@@ -3,7 +3,7 @@ package tree
 import (
 	"context"
 
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 )
 
@@ -12,5 +12,5 @@ type Arg struct {
 	Description string
 	Repeat      bool
 	Optional    bool
-	Suggest     func(ctx context.Context, t Root, r *readline.Readline) []goprompt.Suggest
+	Suggest     func(ctx context.Context, t Root, r *readline.Readline) []suggest.Suggest
 }

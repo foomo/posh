@@ -10,7 +10,7 @@ import (
 )
 
 // TestWithThemeUnconfigured pins the opt-in contract: an empty value is not an
-// error and keeps go-prompt's menu colors.
+// error and keeps the default menu colors.
 func TestWithThemeUnconfigured(t *testing.T) {
 	t.Parallel()
 

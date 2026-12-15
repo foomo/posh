@@ -11,7 +11,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/c-bata/go-prompt"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/env"
@@ -19,8 +18,8 @@ import (
 	"github.com/foomo/posh/pkg/prompt/check"
 	"github.com/foomo/posh/pkg/prompt/editor"
 	"github.com/foomo/posh/pkg/prompt/flair"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
 	"github.com/foomo/posh/pkg/prompt/history"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/shell"
 	"github.com/foomo/posh/pkg/theme"
@@ -32,8 +31,8 @@ import (
 
 const (
 	historySearchMaxResults = 10
-	// wordSeparators end the word a chosen suggestion replaces, the file path
-	// separators posh configured go-prompt with.
+	// wordSeparators end the word a chosen suggestion replaces, so that paths
+	// complete one segment at a time.
 	wordSeparators = " /"
 )
 
@@ -47,7 +46,7 @@ type (
 		prefixGit     bool
 		check         check.Check
 		checkers      check.Checkers
-		filter        goprompt.Filter
+		filter        suggest.Filter
 		readline      *readline.Readline
 		history       history.History
 		historySearch bool
@@ -55,7 +54,6 @@ type (
 		aliases       map[string]string
 		theme         *theme.Theme
 		// inputRegex - split cmd into args
-		promptOptions []prompt.Option
 	}
 	Option func(*Prompt) error
 )
@@ -145,20 +143,9 @@ func WithCommands(v command.Commands) Option {
 	}
 }
 
-func WithFilter(v goprompt.Filter) Option {
+func WithFilter(v suggest.Filter) Option {
 	return func(o *Prompt) error {
 		o.filter = v
-		return nil
-	}
-}
-
-// WithPromptOptions configured go-prompt, which posh no longer uses for its
-// interactive prompt.
-//
-// Deprecated: the options are ignored, Run logs a warning when any are set.
-func WithPromptOptions(v ...prompt.Option) Option {
-	return func(o *Prompt) error {
-		o.promptOptions = v
 		return nil
 	}
 }
@@ -197,7 +184,7 @@ func New(l log.Logger, opts ...Option) (*Prompt, error) {
 		prefix:    "› ",
 		prefixGit: false,
 		flair:     flair.DefaultFlair,
-		filter:    goprompt.FilterCombined,
+		filter:    suggest.FilterCombined,
 		check:     check.DefaultCheck,
 		history:   history.NewNoop(l),
 		commands:  command.Commands{},
@@ -240,10 +227,6 @@ func (s *Prompt) Run() error {
 	histories, err := s.history.Load(s.ctx)
 	if err != nil {
 		return err
-	}
-
-	if len(s.promptOptions) > 0 {
-		s.l.Warn("prompt: WithPromptOptions is no longer supported, the go-prompt options are ignored")
 	}
 
 	if err := s.flair(s.title); err != nil {
@@ -325,17 +308,15 @@ func (s *Prompt) Run() error {
 // ~ Private methods
 // ------------------------------------------------------------------------------------------------
 
-// editorStyles returns the editor's colors: go-prompt's defaults, or the
-// theme's colors, which the menu renders exactly rather than as the nearest of
-// 16.
+// editorStyles returns the editor's colors: the theme's, or the defaults
+// without one.
 func (s *Prompt) editorStyles() editor.Styles {
 	if s.theme == nil || s.theme.Capability() == theme.CapabilityNone {
 		return editor.DefaultStyles()
 	}
 
-	hex := func(r theme.Role) color.Color { return lipgloss.Color(s.theme.Hex(r)) }
 	style := func(fg, bg theme.Role) lipgloss.Style {
-		return lipgloss.NewStyle().Foreground(hex(fg)).Background(hex(bg))
+		return lipgloss.NewStyle().Foreground(s.theme.Color(fg)).Background(s.theme.Color(bg))
 	}
 
 	return editor.Styles{
@@ -344,10 +325,10 @@ func (s *Prompt) editorStyles() editor.Styles {
 			SelectedText:        style(theme.RoleSurface, theme.RoleText).Bold(true),
 			Description:         style(theme.RoleMuted, theme.RoleSurface),
 			SelectedDescription: style(theme.RoleSurface, theme.RoleText),
-			Thumb:               lipgloss.NewStyle().Background(hex(theme.RoleMuted)),
-			Track:               lipgloss.NewStyle().Background(hex(theme.RoleSurface)),
+			Thumb:               lipgloss.NewStyle().Background(s.theme.Color(theme.RoleMuted)),
+			Track:               lipgloss.NewStyle().Background(s.theme.Color(theme.RoleSurface)),
 		},
-		SearchLabel: lipgloss.NewStyle().Foreground(hex(theme.RoleMuted)),
+		SearchLabel: lipgloss.NewStyle().Foreground(s.theme.Color(theme.RoleMuted)),
 	}
 }
 
@@ -360,14 +341,14 @@ func (s *Prompt) livePrefix() string {
 		prefix = value
 	}
 
-	fg := lipgloss.Color("6")
+	var fg color.Color = lipgloss.Cyan
 
 	if s.theme != nil {
 		if s.theme.Capability() == theme.CapabilityNone {
 			return prefix
 		}
 
-		fg = lipgloss.Color(s.theme.Hex(theme.RolePrimary))
+		fg = s.theme.Color(theme.RolePrimary)
 	}
 
 	return lipgloss.NewStyle().Foreground(fg).Render(prefix)
@@ -474,7 +455,7 @@ func (s *Prompt) execute(input string) {
 }
 
 // complete returns the suggestions for the text before the cursor.
-func (s *Prompt) complete(input string) []goprompt.Suggest {
+func (s *Prompt) complete(input string) []suggest.Suggest {
 	if strings.TrimSpace(input) == "" {
 		return nil
 	}
@@ -490,13 +471,13 @@ func (s *Prompt) complete(input string) []goprompt.Suggest {
 
 	// return root completion
 	if s.readline.IsModeDefault() && s.readline.Args().LenIs(0) {
-		var suggests []goprompt.Suggest
+		var suggests []suggest.Suggest
 		for key, value := range s.aliases {
-			suggests = append(suggests, goprompt.Suggest{Text: key, Description: "Alias: " + value})
+			suggests = append(suggests, suggest.Suggest{Text: key, Description: "Alias: " + value})
 		}
 
 		for _, inst := range s.Commands().List() {
-			suggests = append(suggests, goprompt.Suggest{Text: inst.Name(), Description: inst.Description()})
+			suggests = append(suggests, suggest.Suggest{Text: inst.Name(), Description: inst.Description()})
 		}
 
 		return s.filter(suggests, word, true)
@@ -535,7 +516,7 @@ func (s *Prompt) complete(input string) []goprompt.Suggest {
 }
 
 // completeHistory returns the history lines matching query, newest first.
-func (s *Prompt) completeHistory(query string) []goprompt.Suggest {
+func (s *Prompt) completeHistory(query string) []suggest.Suggest {
 	h, err := s.history.Load(context.Background())
 	if err != nil {
 		return nil
@@ -546,7 +527,7 @@ func (s *Prompt) completeHistory(query string) []goprompt.Suggest {
 	}
 
 	seen := make(map[string]struct{}, len(h))
-	suggests := make([]goprompt.Suggest, 0, historySearchMaxResults)
+	suggests := make([]suggest.Suggest, 0, historySearchMaxResults)
 
 	for _, line := range slices.Backward(h) {
 		if line == "" {
@@ -562,7 +543,7 @@ func (s *Prompt) completeHistory(query string) []goprompt.Suggest {
 		}
 
 		seen[line] = struct{}{}
-		suggests = append(suggests, goprompt.Suggest{Text: line, Description: ""})
+		suggests = append(suggests, suggest.Suggest{Text: line, Description: ""})
 
 		if len(suggests) >= historySearchMaxResults {
 			break

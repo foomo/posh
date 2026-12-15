@@ -5,36 +5,36 @@ import (
 	"testing"
 
 	"github.com/foomo/posh/pkg/command/tree"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 // staticSuggest returns a fixed list of suggestions for use in tests.
-func staticSuggest(texts ...string) func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
-	return func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
-		out := make([]goprompt.Suggest, len(texts))
+func staticSuggest(texts ...string) func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
+	return func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
+		out := make([]suggest.Suggest, len(texts))
 		for i, t := range texts {
-			out[i] = goprompt.Suggest{Text: t}
+			out[i] = suggest.Suggest{Text: t}
 		}
 
 		return out
 	}
 }
 
-func argSuggest(texts ...string) func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
-	return func(ctx context.Context, t tree.Root, r *readline.Readline) []goprompt.Suggest {
-		out := make([]goprompt.Suggest, len(texts))
+func argSuggest(texts ...string) func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
+	return func(ctx context.Context, t tree.Root, r *readline.Readline) []suggest.Suggest {
+		out := make([]suggest.Suggest, len(texts))
 		for i, x := range texts {
-			out[i] = goprompt.Suggest{Text: x}
+			out[i] = suggest.Suggest{Text: x}
 		}
 
 		return out
 	}
 }
 
-func suggestTexts(s []goprompt.Suggest) []string {
+func suggestTexts(s []suggest.Suggest) []string {
 	out := make([]string, len(s))
 	for i, v := range s {
 		out[i] = v.Text

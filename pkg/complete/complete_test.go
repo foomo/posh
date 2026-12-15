@@ -7,7 +7,7 @@ import (
 	"github.com/foomo/posh/pkg/command"
 	"github.com/foomo/posh/pkg/complete"
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/stretchr/testify/assert"
 )
@@ -15,10 +15,10 @@ import (
 type testCmd struct {
 	name        string
 	description string
-	args        []goprompt.Suggest
-	flags       []goprompt.Suggest
-	addl        []goprompt.Suggest
-	generic     []goprompt.Suggest
+	args        []suggest.Suggest
+	flags       []suggest.Suggest
+	addl        []suggest.Suggest
+	generic     []suggest.Suggest
 }
 
 func (c *testCmd) Name() string        { return c.name }
@@ -29,25 +29,25 @@ func (c *testCmd) Execute(ctx context.Context, r *readline.Readline) error {
 
 type withArgs struct{ *testCmd }
 
-func (c *withArgs) CompleteArguments(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *withArgs) CompleteArguments(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.args
 }
 
 type withFlags struct{ *testCmd }
 
-func (c *withFlags) CompleteFlags(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *withFlags) CompleteFlags(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.flags
 }
 
 type withAdditional struct{ *testCmd }
 
-func (c *withAdditional) CompleteAdditionalArgs(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *withAdditional) CompleteAdditionalArgs(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.addl
 }
 
 type withGeneric struct{ *testCmd }
 
-func (c *withGeneric) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *withGeneric) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.generic
 }
 
@@ -89,7 +89,7 @@ func TestSuggest_RootOmitsDescriptionWhenEmpty(t *testing.T) {
 func TestSuggest_ArgumentCompleterDispatch(t *testing.T) {
 	cmd := &withArgs{testCmd: &testCmd{
 		name: "foo",
-		args: []goprompt.Suggest{{Text: "one", Description: "1st"}, {Text: "two"}},
+		args: []suggest.Suggest{{Text: "one", Description: "1st"}, {Text: "two"}},
 	}}
 	cmds := command.Commands{}
 	cmds.Add(cmd)
@@ -102,7 +102,7 @@ func TestSuggest_ArgumentCompleterDispatch(t *testing.T) {
 func TestSuggest_ArgumentCompleterPrefixFilter(t *testing.T) {
 	cmd := &withArgs{testCmd: &testCmd{
 		name: "foo",
-		args: []goprompt.Suggest{{Text: "one"}, {Text: "onyx"}, {Text: "two"}},
+		args: []suggest.Suggest{{Text: "one"}, {Text: "onyx"}, {Text: "two"}},
 	}}
 	cmds := command.Commands{}
 	cmds.Add(cmd)
@@ -115,7 +115,7 @@ func TestSuggest_ArgumentCompleterPrefixFilter(t *testing.T) {
 func TestSuggest_GenericCompleterFallback(t *testing.T) {
 	cmd := &withGeneric{testCmd: &testCmd{
 		name:    "foo",
-		generic: []goprompt.Suggest{{Text: "g1"}},
+		generic: []suggest.Suggest{{Text: "g1"}},
 	}}
 	cmds := command.Commands{}
 	cmds.Add(cmd)
@@ -128,7 +128,7 @@ func TestSuggest_GenericCompleterFallback(t *testing.T) {
 func TestSuggest_FlagCompleterDispatch(t *testing.T) {
 	cmd := &withFlags{testCmd: &testCmd{
 		name:  "foo",
-		flags: []goprompt.Suggest{{Text: "--bar"}, {Text: "--baz"}},
+		flags: []suggest.Suggest{{Text: "--bar"}, {Text: "--baz"}},
 	}}
 	cmds := command.Commands{}
 	cmds.Add(cmd)

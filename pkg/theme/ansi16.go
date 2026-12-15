@@ -1,7 +1,9 @@
 package theme
 
 import (
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"image/color"
+
+	"charm.land/lipgloss/v2"
 )
 
 // The 16-color mapping is hand-written rather than computed.
@@ -9,9 +11,8 @@ import (
 // gookit's RGBColor.Basic() picks the nearest basic color by RGB distance,
 // which for Catppuccin's low-saturation palette collapses almost every Mocha
 // role onto white — nine roles rendered identically, and no visible difference
-// between the dark and light flavors. Since go-prompt is permanently limited
-// to these 16 slots, that is precisely where the distinctions matter most, so
-// they are chosen by hand.
+// between the dark and light flavors. A terminal with only these 16 slots is
+// precisely where the distinctions matter most, so they are chosen by hand.
 //
 // Slots are picked to match Catppuccin's own published ANSI mapping
 // (the `ansiColors` block of catppuccin/palette), so that on a terminal
@@ -41,35 +42,35 @@ import (
 // The three dark flavors share a mapping: they differ only in shade, which 16
 // colors cannot express anyway.
 
-var promptDark = map[Role]goprompt.Color{
-	RoleText:      goprompt.White,     // bright white: brightest against a dark bg
-	RoleMuted:     goprompt.LightGray, // white
-	RolePrimary:   goprompt.Purple,    // magenta
-	RoleSecondary: goprompt.DarkBlue,  // blue
-	RoleSuccess:   goprompt.DarkGreen, // green
-	RoleWarning:   goprompt.Brown,     // yellow
-	RoleError:     goprompt.DarkRed,   // red
-	RoleInfo:      goprompt.Cyan,      // cyan
-	RoleDebug:     goprompt.DarkGray,  // bright black
-	RoleSurface:   goprompt.Black,     // black
+var ansi16Dark = map[Role]color.Color{
+	RoleText:      lipgloss.BrightWhite, // bright white: brightest against a dark bg
+	RoleMuted:     lipgloss.White,       // white
+	RolePrimary:   lipgloss.Magenta,     // magenta
+	RoleSecondary: lipgloss.Blue,        // blue
+	RoleSuccess:   lipgloss.Green,       // green
+	RoleWarning:   lipgloss.Yellow,      // yellow
+	RoleError:     lipgloss.Red,         // red
+	RoleInfo:      lipgloss.Cyan,        // cyan
+	RoleDebug:     lipgloss.BrightBlack, // bright black
+	RoleSurface:   lipgloss.Black,       // black
 }
 
-var promptLight = map[Role]goprompt.Color{
-	RoleText:      goprompt.Black,     // darkest against a light bg
-	RoleMuted:     goprompt.DarkGray,  // bright black
-	RolePrimary:   goprompt.Purple,    // magenta
-	RoleSecondary: goprompt.Cyan,      // cyan
-	RoleSuccess:   goprompt.DarkGreen, // green
-	RoleWarning:   goprompt.Brown,     // yellow
-	RoleError:     goprompt.DarkRed,   // red
-	RoleInfo:      goprompt.DarkBlue,  // blue
-	RoleDebug:     goprompt.LightGray, // white
-	RoleSurface:   goprompt.White,     // bright white
+var ansi16Light = map[Role]color.Color{
+	RoleText:      lipgloss.Black,       // darkest against a light bg
+	RoleMuted:     lipgloss.BrightBlack, // bright black
+	RolePrimary:   lipgloss.Magenta,     // magenta
+	RoleSecondary: lipgloss.Cyan,        // cyan
+	RoleSuccess:   lipgloss.Green,       // green
+	RoleWarning:   lipgloss.Yellow,      // yellow
+	RoleError:     lipgloss.Red,         // red
+	RoleInfo:      lipgloss.Blue,        // blue
+	RoleDebug:     lipgloss.White,       // white
+	RoleSurface:   lipgloss.BrightWhite, // bright white
 }
 
-var promptColors = map[Flavor]map[Role]goprompt.Color{
-	FlavorMocha:     promptDark,
-	FlavorMacchiato: promptDark,
-	FlavorFrappe:    promptDark,
-	FlavorLatte:     promptLight,
+var ansi16 = map[Flavor]map[Role]color.Color{
+	FlavorMocha:     ansi16Dark,
+	FlavorMacchiato: ansi16Dark,
+	FlavorFrappe:    ansi16Dark,
+	FlavorLatte:     ansi16Light,
 }

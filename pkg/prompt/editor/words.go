@@ -2,13 +2,15 @@ package editor
 
 import (
 	"strings"
+
+	"github.com/foomo/posh/pkg/prompt/suggest"
 )
 
 // Words completes the word before the cursor: the text since the last of
 // Separators. A chosen suggestion replaces that word.
 type Words struct {
 	// Complete - returns the suggestions for the text before the cursor
-	Complete func(before string) []Suggest
+	Complete func(before string) []suggest.Suggest
 	// Separators - end the word a suggestion replaces
 	Separators string
 }
@@ -17,7 +19,7 @@ type Words struct {
 // ~ Public methods
 // ------------------------------------------------------------------------------------------------
 
-func (w Words) Suggest(line []rune, cursor int) []Suggest {
+func (w Words) Suggest(line []rune, cursor int) []suggest.Suggest {
 	if w.Complete == nil {
 		return nil
 	}
@@ -25,7 +27,7 @@ func (w Words) Suggest(line []rune, cursor int) []Suggest {
 	return w.Complete(string(line[:cursor]))
 }
 
-func (w Words) Apply(line []rune, cursor int, s Suggest) ([]rune, int) {
+func (w Words) Apply(line []rune, cursor int, s suggest.Suggest) ([]rune, int) {
 	start := w.Anchor(line, cursor)
 	text := []rune(s.Text)
 

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/foomo/posh/pkg/command/tree"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/pkg/errors"
 	"github.com/stretchr/testify/assert"
@@ -64,8 +64,8 @@ func TestRoot_Execute_TreeTraversal(t *testing.T) {
 			},
 			{
 				Name: "third",
-				Values: func(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
-					return []goprompt.Suggest{{Text: "third-a"}, {Text: "third-b"}}
+				Values: func(ctx context.Context, r *readline.Readline) []suggest.Suggest {
+					return []suggest.Suggest{{Text: "third-a"}, {Text: "third-b"}}
 				},
 				Nodes: tree.Nodes{
 					{Name: "third-1", Execute: func(ctx context.Context, r *readline.Readline) error { return errThird1 }},
