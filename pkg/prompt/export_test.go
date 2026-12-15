@@ -4,19 +4,30 @@ import (
 	"github.com/c-bata/go-prompt"
 )
 
-// ThemeOptions exposes the theme's color options for the black-box
-// prompt_test package, so a test can assert that an unconfigured prompt adds
-// none of them without having to start an interactive session.
-func ThemeOptions(p *Prompt) []prompt.Option {
-	return p.themeOptions()
+// PrefixColor exposes the SGR code of the prompt prefix for the black-box
+// prompt_test package.
+func PrefixColor(p *Prompt) string {
+	return p.prefixColor()
 }
 
-// ActivateHistorySearch and InsertHistorySearchText expose the Ctrl+R key
-// bindings so a test can drive a buffer the way go-prompt would.
-func ActivateHistorySearch(p *Prompt, buf *prompt.Buffer) {
-	p.activateHistorySearch(buf)
+// Complete exposes the suggestions for the text before the cursor.
+func Complete(p *Prompt, input string) []prompt.Suggest {
+	return p.complete(input)
 }
 
-func InsertHistorySearchText(p *Prompt, buf *prompt.Buffer, v string) {
-	p.insertHistorySearchText(v)(buf)
+// HistoryLines returns the lines readline sees in a history source built from
+// lines, after writing each of written to it, oldest first.
+func HistoryLines(lines []string, written ...string) []string {
+	h := newHistorySource(lines)
+	for _, line := range written {
+		_, _ = h.Write(line)
+	}
+
+	out := make([]string, 0, h.Len())
+	for i := range h.Len() {
+		line, _ := h.GetLine(i)
+		out = append(out, line)
+	}
+
+	return out
 }
