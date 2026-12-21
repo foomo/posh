@@ -97,6 +97,7 @@ func Find(ctx context.Context, root, pattern string, opts ...FindOption) ([]stri
 
 		// fastwalk invokes this callback from multiple goroutines
 		mu.Lock()
+
 		ret = append(ret, p)
 		mu.Unlock()
 
