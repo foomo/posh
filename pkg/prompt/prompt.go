@@ -2,6 +2,7 @@ package prompt
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"image/color"
 	"os"
@@ -53,6 +54,8 @@ type (
 		commands      command.Commands
 		aliases       map[string]string
 		theme         *theme.Theme
+		// runEditor - runs one editor to its end, replaced in tests
+		runEditor func(ctx context.Context, inst *editor.Editor) error
 	}
 	Option func(*Prompt) error
 )
@@ -187,6 +190,10 @@ func New(l log.Logger, opts ...Option) (*Prompt, error) {
 		check:     check.DefaultCheck,
 		history:   history.NewNoop(l),
 		commands:  command.Commands{},
+		runEditor: func(ctx context.Context, inst *editor.Editor) error {
+			_, err := tea.NewProgram(inst, tea.WithContext(ctx)).Run()
+			return err
+		},
 	}
 
 	for _, opt := range opts {
@@ -244,6 +251,9 @@ func (s *Prompt) Run() error {
 		search = editor.Lines{Search: s.completeHistory}
 	}
 
+	var runErr error
+
+loop:
 	for {
 		inst, err := editor.New(
 			editor.WithPrefix(s.livePrefix()),
@@ -258,8 +268,10 @@ func (s *Prompt) Run() error {
 		}
 
 		for {
-			if _, err := tea.NewProgram(inst, tea.WithContext(s.ctx)).Run(); err != nil {
-				return err
+			// Stop reading on an error, but still shut the commands down.
+			if err := s.runEditor(s.ctx, inst); err != nil {
+				runErr = err
+				break loop
 			}
 
 			if inst.Result() != editor.Cleared {
@@ -272,7 +284,7 @@ func (s *Prompt) Run() error {
 		}
 
 		if inst.Result() == editor.Exited {
-			break
+			break loop
 		}
 
 		line := strings.TrimSpace(inst.Line())
@@ -281,13 +293,13 @@ func (s *Prompt) Run() error {
 		}
 
 		if line == "exit" {
-			break
+			break loop
 		}
 
 		s.execute(line)
 	}
 
-	ctx, cancel := context.WithTimeout(s.ctx, 3*time.Second)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(s.ctx), 3*time.Second)
 	defer cancel()
 
 	wg, ctx := errgroup.WithContext(ctx)
@@ -300,7 +312,7 @@ func (s *Prompt) Run() error {
 		}
 	}
 
-	return wg.Wait()
+	return errors.Join(runErr, wg.Wait())
 }
 
 // ------------------------------------------------------------------------------------------------
