@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"regexp"
+	"sync"
 
 	"github.com/charlievieth/fastwalk"
 )
@@ -54,7 +55,10 @@ func Find(ctx context.Context, root, pattern string, opts ...FindOption) ([]stri
 		}
 	}
 
-	var ret []string
+	var (
+		mu  sync.Mutex
+		ret []string
+	)
 
 	if err := fastwalk.Walk(&fastwalk.Config{
 		Follow: o.follow,
@@ -91,7 +95,10 @@ func Find(ctx context.Context, root, pattern string, opts ...FindOption) ([]stri
 			return nil
 		}
 
+		// fastwalk invokes this callback from multiple goroutines
+		mu.Lock()
 		ret = append(ret, p)
+		mu.Unlock()
 
 		return nil
 	}); err != nil {
