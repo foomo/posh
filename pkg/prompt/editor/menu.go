@@ -4,17 +4,18 @@ import (
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/pkg/errors"
 )
 
 type (
-	// Menu is a dropdown of suggestions with a selection, drawn as go-prompt
-	// drew its completions: a text and a description column and a scrollbar.
+	// Menu is a dropdown of suggestions with a selection, drawn as a
+	// text and a description column and a scrollbar.
 	// Next past the last suggestion, or Prev before the first, selects none.
 	Menu struct {
 		maxRows  int
 		styles   MenuStyles
-		items    []Suggest
+		items    []suggest.Suggest
 		selected int
 		scroll   int
 	}
@@ -73,14 +74,14 @@ func NewMenu(opts ...MenuOption) (*Menu, error) {
 // ------------------------------------------------------------------------------------------------
 
 // Items returns the suggestions.
-func (m *Menu) Items() []Suggest {
+func (m *Menu) Items() []suggest.Suggest {
 	return m.items
 }
 
 // Selected returns the selected suggestion.
-func (m *Menu) Selected() (Suggest, bool) {
+func (m *Menu) Selected() (suggest.Suggest, bool) {
 	if m.selected < 0 || m.selected >= len(m.items) {
-		return Suggest{}, false
+		return suggest.Suggest{}, false
 	}
 
 	return m.items[m.selected], true
@@ -91,7 +92,7 @@ func (m *Menu) Selected() (Suggest, bool) {
 // ------------------------------------------------------------------------------------------------
 
 // SetItems replaces the suggestions and clears the selection.
-func (m *Menu) SetItems(items []Suggest) {
+func (m *Menu) SetItems(items []suggest.Suggest) {
 	m.items = items
 	m.Reset()
 }

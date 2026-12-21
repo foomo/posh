@@ -13,15 +13,15 @@ posh agent skill get [flags]
 ### Options
 
 ```
-  -h, --help   help for get
+  -h, --help[=true|false]   help for get
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --agent          force agent mode: JSON output, no interactive prompts (default: auto-detected)
-      --level string   set log level (default: info) (default "info")
-      --no-color       disabled colors (default: false)
+      --agent[=true|false]      force agent mode: JSON output, no interactive prompts (default: auto-detected)
+      --level string            set log level (default: info) (default "info")
+      --no-color[=true|false]   disabled colors (default: false)
 ```
 
 ### SEE ALSO

@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/pkg/errors"
 )
@@ -64,12 +64,12 @@ func (c *Help) Describe(ctx context.Context) CommandInfo {
 // The generated skills already point at `posh help <command>` for the per
 // command prose the catalog does not carry.
 
-func (c *Help) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
-	var suggests []goprompt.Suggest
+func (c *Help) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
+	var suggests []suggest.Suggest
 
 	if r.Args().LenLte(1) {
 		for _, value := range c.list() {
-			suggests = append(suggests, goprompt.Suggest{Text: value.Name(), Description: value.Description()})
+			suggests = append(suggests, suggest.Suggest{Text: value.Name(), Description: value.Description()})
 		}
 	}
 

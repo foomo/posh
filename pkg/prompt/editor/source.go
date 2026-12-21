@@ -1,20 +1,16 @@
 package editor
 
 import (
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 )
 
-type (
-	// Suggest is one entry of the menu.
-	Suggest = goprompt.Suggest
-	// Source fills the menu for a mode of the editor and decides how a
-	// chosen suggestion changes the line.
-	Source interface {
-		// Suggest returns the suggestions for the line and the cursor in it.
-		Suggest(line []rune, cursor int) []Suggest
-		// Apply returns the line and cursor with s chosen.
-		Apply(line []rune, cursor int, s Suggest) ([]rune, int)
-		// Anchor returns the index in line the menu is aligned with.
-		Anchor(line []rune, cursor int) int
-	}
-)
+// Source fills the menu for a mode of the editor and decides how a
+// chosen suggestion changes the line.
+type Source interface {
+	// Suggest returns the suggestions for the line and the cursor in it.
+	Suggest(line []rune, cursor int) []suggest.Suggest
+	// Apply returns the line and cursor with s chosen.
+	Apply(line []rune, cursor int, s suggest.Suggest) ([]rune, int)
+	// Anchor returns the index in line the menu is aligned with.
+	Anchor(line []rune, cursor int) int
+}

@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	xstrings "github.com/foomo/posh/pkg/util/strings"
 	"github.com/foomo/posh/pkg/util/suggests"
@@ -14,7 +14,7 @@ import (
 
 type Node struct {
 	Name        string
-	Values      func(ctx context.Context, r *readline.Readline) []goprompt.Suggest
+	Values      func(ctx context.Context, r *readline.Readline) []suggest.Suggest
 	Args        Args
 	Flags       func(ctx context.Context, r *readline.Readline, fs *readline.FlagSets) error
 	Description string
@@ -45,8 +45,8 @@ func (c *Node) setFlags(ctx context.Context, r *readline.Readline, parse bool) e
 	return nil
 }
 
-func (c *Node) completeArguments(ctx context.Context, p *root, r *readline.Readline, i int) []goprompt.Suggest {
-	var suggest []goprompt.Suggest
+func (c *Node) completeArguments(ctx context.Context, p *root, r *readline.Readline, i int) []suggest.Suggest {
+	var ret []suggest.Suggest
 
 	localArgs := r.Args().From(i)
 
@@ -54,27 +54,27 @@ func (c *Node) completeArguments(ctx context.Context, p *root, r *readline.Readl
 	case len(c.Nodes) > 0:
 		for _, command := range c.Nodes {
 			if command.Values != nil {
-				suggest = command.Values(ctx, r)
+				ret = command.Values(ctx, r)
 			} else {
-				suggest = append(suggest, goprompt.Suggest{Text: command.Name, Description: command.Description})
+				ret = append(ret, suggest.Suggest{Text: command.Name, Description: command.Description})
 			}
 		}
 	case len(c.Args) > 0 && len(localArgs) == 0:
 		if fn := c.Args[0].Suggest; fn != nil {
-			suggest = fn(ctx, p, r)
+			ret = fn(ctx, p, r)
 		}
 	case len(c.Args) > 0 && len(c.Args) >= len(localArgs):
 		if fn := c.Args[len(localArgs)-1].Suggest; fn != nil {
-			suggest = fn(ctx, p, r)
+			ret = fn(ctx, p, r)
 		}
 	case len(c.Args) > 0 && c.Args.Last().Repeat && c.Args.Last().Suggest != nil:
-		suggest = c.Args.Last().Suggest(ctx, p, r)
+		ret = c.Args.Last().Suggest(ctx, p, r)
 	}
 
-	return suggest
+	return ret
 }
 
-func (c *Node) completeFlags(r *readline.Readline) []goprompt.Suggest {
+func (c *Node) completeFlags(r *readline.Readline) []suggest.Suggest {
 	allFlags := r.AllFlags()
 	if r.Flags().LenGt(1) {
 		if fs := r.FlagSets(); fs != nil {
@@ -84,12 +84,12 @@ func (c *Node) completeFlags(r *readline.Readline) []goprompt.Suggest {
 		}
 	}
 
-	suggest := make([]goprompt.Suggest, len(allFlags))
+	ret := make([]suggest.Suggest, len(allFlags))
 	for i, f := range allFlags {
-		suggest[i] = goprompt.Suggest{Text: "--" + f.Name, Description: f.Usage}
+		ret[i] = suggest.Suggest{Text: "--" + f.Name, Description: f.Usage}
 	}
 
-	return suggest
+	return ret
 }
 
 func (c *Node) execute(ctx context.Context, r *readline.Readline, i int) error {

@@ -1,9 +1,5 @@
 package theme
 
-import (
-	"github.com/gookit/color"
-)
-
 // Resolve builds the theme for a configured flavor name.
 //
 // An empty name means no theme was configured and returns nil, which callers
@@ -20,10 +16,5 @@ func Resolve(flavor string) (*Theme, error) {
 		return nil, err
 	}
 
-	opts := []Option{WithFlavor(parsed)}
-	if !color.SupportColor() {
-		opts = append(opts, WithCapability(CapabilityNone))
-	}
-
-	return New(opts...)
+	return New(WithFlavor(parsed))
 }

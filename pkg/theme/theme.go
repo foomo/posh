@@ -6,7 +6,9 @@
 package theme
 
 import (
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"image/color"
+
+	"charm.land/lipgloss/v2"
 	"github.com/pkg/errors"
 )
 
@@ -95,29 +97,27 @@ func (t *Theme) IsDark() bool {
 // ------------------------------------------------------------------------------------------------
 
 // Hex returns the role's exact Catppuccin value.
-//
-// The prompt cannot render it — see Prompt — but it is the palette's source of
-// truth and is exposed for commands that print their own colors.
 func (t *Theme) Hex(r Role) string {
 	return t.hex[r]
 }
 
-// Prompt returns the role as one of go-prompt's 16 ANSI colors.
+// Color returns the role as the terminal can render it: the exact Catppuccin
+// value, its ANSI slot on a 16-color terminal, or no color at all.
 //
-// The prompt is capped at 16 colors, so this is an approximation. It is
-// hand-mapped rather than derived: gookit's nearest-basic conversion collapses
-// almost every Mocha role onto white, which would erase both the roles and the
-// dark/light distinction in precisely the tier that cannot afford to lose them.
-func (t *Theme) Prompt(r Role) goprompt.Color {
-	if t.capability == CapabilityNone {
-		return goprompt.DefaultColor
-	}
-
-	if m, ok := promptColors[t.flavor]; ok {
-		if c, ok := m[r]; ok {
+// The slots are hand-mapped rather than derived: the nearest-color conversion
+// maps several roles to the same slot, which would erase the distinctions in
+// precisely the tier that cannot afford to lose them.
+func (t *Theme) Color(r Role) color.Color {
+	switch t.capability {
+	case CapabilityNone:
+		return lipgloss.NoColor{}
+	case Capability16:
+		if c, ok := ansi16[t.flavor][r]; ok {
 			return c
 		}
-	}
 
-	return goprompt.DefaultColor
+		return lipgloss.NoColor{}
+	default:
+		return lipgloss.Color(t.hex[r])
+	}
 }

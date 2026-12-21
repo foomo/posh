@@ -5,14 +5,14 @@ import (
 	"sort"
 
 	"github.com/foomo/posh/pkg/log"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 )
 
 type Root interface {
 	Node() *Node
 	Describe(ctx context.Context) CommandInfo
-	Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest
+	Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest
 	Execute(ctx context.Context, r *readline.Readline) error
 	Help(ctx context.Context, r *readline.Readline) string
 }
@@ -39,8 +39,8 @@ func (t *root) Node() *Node {
 	return t.node
 }
 
-func (t *root) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
-	var suggests []goprompt.Suggest
+func (t *root) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
+	var suggests []suggest.Suggest
 
 	switch r.Mode() {
 	case readline.ModeArgs:
@@ -49,7 +49,7 @@ func (t *root) Complete(ctx context.Context, r *readline.Readline) []goprompt.Su
 				if command.Values != nil {
 					suggests = command.Values(ctx, r)
 				} else {
-					suggests = append(suggests, goprompt.Suggest{Text: command.Name, Description: command.Description})
+					suggests = append(suggests, suggest.Suggest{Text: command.Name, Description: command.Description})
 				}
 			}
 		} else if cmd, i := t.node.find(ctx, r, 0); cmd == nil && t.node != nil {

@@ -3,7 +3,7 @@ package command
 import (
 	"context"
 
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 )
 
@@ -23,18 +23,18 @@ type (
 		Validate(ctx context.Context, r *readline.Readline) error
 	}
 	Completer interface {
-		Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest
+		Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest
 	}
 	FlagCompleter interface {
-		CompleteFlags(ctx context.Context, r *readline.Readline) []goprompt.Suggest
+		CompleteFlags(ctx context.Context, r *readline.Readline) []suggest.Suggest
 	}
 	ArgumentCompleter interface {
-		CompleteArguments(ctx context.Context, r *readline.Readline) []goprompt.Suggest
+		CompleteArguments(ctx context.Context, r *readline.Readline) []suggest.Suggest
 	}
 	PassThroughFlagsCompleter interface {
-		CompletePassTroughFlags(ctx context.Context, r *readline.Readline) []goprompt.Suggest
+		CompletePassTroughFlags(ctx context.Context, r *readline.Readline) []suggest.Suggest
 	}
 	AdditionalArgsCompleter interface {
-		CompleteAdditionalArgs(ctx context.Context, r *readline.Readline) []goprompt.Suggest
+		CompleteAdditionalArgs(ctx context.Context, r *readline.Readline) []suggest.Suggest
 	}
 )

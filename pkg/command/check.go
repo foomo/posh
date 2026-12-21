@@ -7,7 +7,7 @@ import (
 	"github.com/foomo/posh/pkg/command/tree"
 	"github.com/foomo/posh/pkg/log"
 	"github.com/foomo/posh/pkg/prompt/check"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/foomo/posh/pkg/readline"
 	"github.com/foomo/posh/pkg/util"
 )
@@ -80,7 +80,7 @@ func (c *Check) Skill(ctx context.Context, name string) string {
 		"posh cannot do that for you."
 }
 
-func (c *Check) Complete(ctx context.Context, r *readline.Readline) []goprompt.Suggest {
+func (c *Check) Complete(ctx context.Context, r *readline.Readline) []suggest.Suggest {
 	return c.tree.Complete(ctx, r)
 }
 

@@ -5,20 +5,21 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/foomo/posh/pkg/prompt/editor"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func items(n int) []editor.Suggest {
-	out := make([]editor.Suggest, n)
+func items(n int) []suggest.Suggest {
+	out := make([]suggest.Suggest, n)
 	for i := range out {
-		out[i] = editor.Suggest{Text: "item", Description: "a long description of the item"}
+		out[i] = suggest.Suggest{Text: "item", Description: "a long description of the item"}
 	}
 
 	return out
 }
 
-// TestMenu_Render pins go-prompt's menu: at most maxRows rows, fitted to the
+// TestMenu_Render pins the menu's layout: at most maxRows rows, fitted to the
 // window.
 func TestMenu_Render(t *testing.T) {
 	t.Parallel()
@@ -42,7 +43,7 @@ func TestMenu_Selection(t *testing.T) {
 
 	m, err := editor.NewMenu(editor.MenuWithMaxRows(2))
 	require.NoError(t, err)
-	m.SetItems([]editor.Suggest{{Text: "a"}, {Text: "b"}, {Text: "c"}})
+	m.SetItems([]suggest.Suggest{{Text: "a"}, {Text: "b"}, {Text: "c"}})
 
 	selected := func() string {
 		s, _ := m.Selected()
@@ -59,7 +60,7 @@ func TestMenu_Selection(t *testing.T) {
 	m.Prev()
 	assert.Equal(t, "c", selected(), "before none is the last")
 
-	m.SetItems([]editor.Suggest{{Text: "x"}})
+	m.SetItems([]suggest.Suggest{{Text: "x"}})
 	assert.Empty(t, selected(), "new suggestions clear the selection")
 }
 

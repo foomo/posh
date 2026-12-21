@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/foomo/posh/pkg/prompt/editor"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -14,7 +15,7 @@ func TestWords_Apply(t *testing.T) {
 
 	w := editor.Words{Separators: " /"}
 
-	line, cursor := w.Apply([]rune("cd sq/ap rest"), 8, editor.Suggest{Text: "api"})
+	line, cursor := w.Apply([]rune("cd sq/ap rest"), 8, suggest.Suggest{Text: "api"})
 	assert.Equal(t, "cd sq/api rest", string(line))
 	assert.Equal(t, 9, cursor)
 	assert.Equal(t, 6, w.Anchor([]rune("cd sq/ap rest"), 8))

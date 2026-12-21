@@ -7,12 +7,12 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/foomo/posh/pkg/prompt/editor"
-	"github.com/foomo/posh/pkg/prompt/goprompt"
+	"github.com/foomo/posh/pkg/prompt/suggest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-var commands = []editor.Suggest{
+var commands = []suggest.Suggest{
 	{Text: "k3d", Description: "Execute K3d commands"},
 	{Text: "k6", Description: "Run a load test"},
 	{Text: "kubectl", Description: "Run kubectl"},
@@ -21,22 +21,22 @@ var commands = []editor.Suggest{
 // words completes the commands fuzzily for the last word, as posh does.
 var words = editor.Words{
 	Separators: " /",
-	Complete: func(before string) []editor.Suggest {
+	Complete: func(before string) []suggest.Suggest {
 		word := before[strings.LastIndexAny(before, " /")+1:]
 		if word == "" {
 			return nil
 		}
 
-		return goprompt.FilterCombined(commands, word, true)
+		return suggest.FilterCombined(commands, word, true)
 	},
 }
 
-var lines = editor.Lines{Search: func(query string) []editor.Suggest {
-	var out []editor.Suggest
+var lines = editor.Lines{Search: func(query string) []suggest.Suggest {
+	var out []suggest.Suggest
 
 	for _, line := range []string{"git status", "git stash", "ls"} {
 		if strings.Contains(line, query) {
-			out = append(out, editor.Suggest{Text: line})
+			out = append(out, suggest.Suggest{Text: line})
 		}
 	}
 
@@ -99,8 +99,8 @@ func shown(e *editor.Editor) string {
 	return string(r[:cursor]) + "|" + string(r[cursor:])
 }
 
-// TestEditor_GoPromptFlow pins the completion keys as go-prompt had them.
-func TestEditor_GoPromptFlow(t *testing.T) {
+// TestEditor_CompletionFlow pins the completion keys.
+func TestEditor_CompletionFlow(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {

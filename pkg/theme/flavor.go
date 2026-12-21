@@ -47,10 +47,9 @@ func (f Flavor) IsDark() bool {
 
 // palettes holds the hex value of every role, per flavor.
 //
-// Hex is the only hand-written color data in this package: the 256- and
-// 16-color projections are computed from it at construction time, so the tiers
-// cannot disagree with each other. Values are verified against upstream
-// catppuccin/palette palette.json.
+// The 16-color slots are mapped by hand as well, see ansi16. A 256-color
+// terminal gets the nearest colors, converted when they are written. Values are
+// verified against upstream catppuccin/palette palette.json.
 var palettes = map[Flavor]map[Role]string{
 	FlavorMocha: {
 		RoleText:      "#cdd6f4", // Text
