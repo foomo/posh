@@ -9,15 +9,15 @@ Generate a Claude Code skill describing this project's posh shell
 ### Options
 
 ```
-  -h, --help   help for skill
+  -h, --help[=true|false]   help for skill
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --agent          force agent mode: JSON output, no interactive prompts (default: auto-detected)
-      --level string   set log level (default: info) (default "info")
-      --no-color       disabled colors (default: false)
+      --agent[=true|false]      force agent mode: JSON output, no interactive prompts (default: auto-detected)
+      --level string            set log level (default: info) (default "info")
+      --no-color[=true|false]   disabled colors (default: false)
 ```
 
 ### SEE ALSO

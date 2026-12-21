@@ -9,10 +9,10 @@ Project Oriented Shell (posh)
 ### Options
 
 ```
-      --agent          force agent mode: JSON output, no interactive prompts (default: auto-detected)
-  -h, --help           help for posh
-      --level string   set log level (default: info) (default "info")
-      --no-color       disabled colors (default: false)
+      --agent[=true|false]      force agent mode: JSON output, no interactive prompts (default: auto-detected)
+  -h, --help[=true|false]       help for posh
+      --level string            set log level (default: info) (default "info")
+      --no-color[=true|false]   disabled colors (default: false)
 ```
 
 ### SEE ALSO

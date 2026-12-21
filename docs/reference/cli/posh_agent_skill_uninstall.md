@@ -13,15 +13,15 @@ posh agent skill uninstall [path] [flags]
 ### Options
 
 ```
-  -h, --help   help for uninstall
+  -h, --help[=true|false]   help for uninstall
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --agent          force agent mode: JSON output, no interactive prompts (default: auto-detected)
-      --level string   set log level (default: info) (default "info")
-      --no-color       disabled colors (default: false)
+      --agent[=true|false]      force agent mode: JSON output, no interactive prompts (default: auto-detected)
+      --level string            set log level (default: info) (default "info")
+      --no-color[=true|false]   disabled colors (default: false)
 ```
 
 ### SEE ALSO
