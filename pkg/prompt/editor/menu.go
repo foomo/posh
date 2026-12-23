@@ -22,6 +22,14 @@ type (
 	MenuOption func(*Menu) error
 )
 
+// Widest text and description columns, padding included, so a long
+// suggestion or history line does not stretch the menu across the window.
+const (
+	menuMaxTextWidth = 50
+	menuMaxDescWidth = 60
+	menuMinDescWidth = 20
+)
+
 // ------------------------------------------------------------------------------------------------
 // ~ Options
 // ------------------------------------------------------------------------------------------------
@@ -146,10 +154,19 @@ func (m *Menu) Render(x, width, maxRows int) []string {
 
 	textWidth, descWidth := 0, 0
 	for _, s := range m.items {
-		textWidth = max(textWidth, ansi.StringWidth(s.Text)+2)
+		textWidth = max(textWidth, ansi.StringWidth(oneLine(s.Text))+2)
 		if s.Description != "" {
-			descWidth = max(descWidth, ansi.StringWidth(s.Description)+2)
+			descWidth = max(descWidth, ansi.StringWidth(oneLine(s.Description))+2)
 		}
+	}
+
+	textWidth, descWidth = min(textWidth, menuMaxTextWidth), min(descWidth, menuMaxDescWidth)
+
+	// Stay anchored at x: shrink the descriptions to fit right of it, down to
+	// menuMinDescWidth, before shifting the menu left. Shifting on every
+	// keystroke makes the menu jump as the suggestions change.
+	if over := x + textWidth + descWidth + 1 - width; over > 0 {
+		descWidth -= min(over, max(0, descWidth-menuMinDescWidth))
 	}
 
 	// Shrink the descriptions, then the texts, to fit the window.
@@ -205,6 +222,12 @@ func (m *Menu) rows() int {
 
 // cell pads s with a space on each side to width, truncating it if needed.
 func cell(s string, width int) string {
-	s = ansi.Truncate(" "+s, width-1, "…")
+	s = ansi.Truncate(" "+oneLine(s), width-1, "…")
 	return s + strings.Repeat(" ", max(0, width-ansi.StringWidth(s)))
+}
+
+// oneLine collapses s's whitespace, line breaks included, to single spaces so
+// it renders on one row.
+func oneLine(s string) string {
+	return strings.Join(strings.Fields(s), " ")
 }
